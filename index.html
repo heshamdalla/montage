@@ -204,7 +204,7 @@ const money=n=>Number(n).toLocaleString('en',{maximumFractionDigits:3});
 const MODES={
  edit:{p:'projects',e:'editors',sel:'sel',title:'حسابات المونتاج',who:'المونتير',all:'كل المونتيرية',plus:'+ مونتير',neu:'مونتير جديد',ren:'عدّل اسم المونتير',none:'بلا مونتير',item:'المشروع',items:'مشاريع',the:'المشاريع',add:'ضيف المشروع',bill:'المونتاج',ph:'الصق اسم المشروع هون، أو كم مشروع كل واحد بسطر',states:['out','due','paid']},
  shoot:{p:'orders',e:'shooters',sel:'sel.shoot',title:'أوردرات التصوير',who:'المصور',all:'كل المصورين',plus:'+ مصور',neu:'مصور جديد',ren:'عدّل اسم المصور',none:'بلا مصور',item:'الأوردر',items:'أوردرات',the:'الأوردرات',add:'ضيف الأوردر',bill:'التصوير',ph:'الصق اسم الأوردر هون، أو كم أوردر كل واحد بسطر',states:['out','due','paid']},
- mine:{p:'mine',e:'shooters',sel:'sel.mine',title:'أوردراتي',who:'المساعد',all:'كل الأوردرات',plus:'+ مساعد',neu:'مساعد جديد',ren:'عدّل اسم المساعد',none:'بدون مساعد',item:'الأوردر',items:'أوردرات',the:'الأوردرات',add:'ضيف أوردر',bill:'أوردراتي',ph:'اسم الأوردر، متل: العميل - القاعة 25-12-2026',states:['check','out','due','paid','off']},
+ mine:{p:'mine',e:'shooters',sel:'sel.mine',title:'أوردراتي',who:'المساعد',all:'كل الأوردرات',plus:'+ مساعد',neu:'مساعد جديد',ren:'عدّل اسم المساعد',none:'بدون مساعد',item:'الأوردر',items:'أوردرات',the:'الأوردرات',add:'ضيف أوردر',bill:'أوردراتي',ph:'اسم الأوردر، متل: العميل - القاعة 25-12-2026',states:['out','check','due','paid','off']},
  debt:{p:'debts',e:'people',sel:'sel.debt',title:'دفعات وديون',who:'الشخص',all:'كل الأشخاص',plus:'+ شخص',neu:'شخص جديد',ren:'عدّل اسم الشخص',none:'بلا اسم',item:'الدفعة',items:'دفعات',the:'الدفعات',add:'ضيف دفعة',bill:'الدفعات',ph:'عن شو الدفعة؟ متل: كاش دفعه بسوريا',states:['due','out','paid']}};
 for(const m in MODES)Object.assign(MODES[m],m==='debt'?{day:'التاريخ',done:'تم السداد',lab:{out:'لازم يرجعلي',due:'لازم ادفع',paid:'مسدّد'}}:{day:'الكوشة',done:'تم الدفع',lab:{out:'عند المونتير',due:'بانتظار الدفع',paid:'مدفوع'}}) ;
 MODES.shoot.lab.out='أوردرات جاية';MODES.mine.lab={check:'بدها تأكيد',out:'أوردرات جاية',due:'بانتظار الدفع',paid:'مدفوع',off:'ملغي'};
@@ -214,7 +214,7 @@ const shoot=()=>mode==='shoot',debt=()=>mode==='debt',mine1=()=>mode==='mine',kd
  net=p=>(+p.amount||0)-(p.editorId?+p.fee||0:0),simple=()=>mode!=='edit',side=p=>p.level==='إلي'?'إلي':'عليّ',SUMS={edit:[25,30,35,40,45,50],shoot:[30,40,50,60,80,100],debt:[],mine:[]};
 /* أوردر تصوير بتاريخ جاي: ما بينحسب لحتى يجي يومه ويتأكد إنه صار */
 const wait=p=>p.level==='جاي'||!!p.event&&p.event>today();
-const st=p=>mine1()?(p.level==='ملغي'?'off':p.paid?'paid':p.delivered?'due':p.event>today()?'out':'check'):p.paid?'paid':debt()?(side(p)==='إلي'?'out':'due'):(shoot()?!wait(p):p.delivered)?'due':'out';
+const st=p=>mine1()?(p.level==='ملغي'?'off':p.paid?'paid':p.delivered?'due':p.event>=today()?'out':'check'):p.paid?'paid':debt()?(side(p)==='إلي'?'out':'due'):(shoot()?!wait(p):p.delivered)?'due':'out';
 /* المشاريع المنقولة من الجدول القديم: الصح بلا تاريخ تلقائي */
 const stamp=p=>legacy(p)?null:today();
 /* المنقول من الجدول القديم بيترتّب حسب الكوشة، والباقي حسب تاريخ الإضافة يلي اختاره */
@@ -277,10 +277,10 @@ const noteBox=p=>!p.notes?'<button type="button" class="note none" data-t="noteE
  :!shown.has(p.id)?`<button type="button" class="note one" data-t="note" aria-expanded="false"><bdi>${esc(p.notes)}</bdi></button>`
  :`<div class="note open"><bdi>${esc(p.notes)}</bdi><span><button type="button" data-t="noteEdit">عدّل</button><button type="button" data-t="note" aria-expanded="true">اخفي</button></span></div>`;
 function row(p){
- const mineBtn=p=>{const s=st(p);return s==='off'?'<span class="soon">ملغي</span><button type="button" class="edit" data-t="back">رجّعه</button>':s==='out'?'<span class="soon">جاي</span><button type="button" class="edit" data-t="off">الغيه</button>':s==='check'?'<button type="button" class="tick yes" data-t="delivered">أكّد إنه تم</button><button type="button" class="edit" data-t="off">الغيه</button>':tick('paid',M.done)+'<button type="button" class="edit ok" data-t="delivered" aria-label="مؤكّد، اكبس لتشيل التأكيد">✓ مؤكّد</button>'};
+ const mineBtn=p=>{const s=st(p);return s==='off'?'<span class="soon">ملغي</span><button type="button" class="edit" data-t="back">رجّعه</button>':s==='out'&&p.event>today()?'<span class="soon">جاي</span><button type="button" class="edit" data-t="off">الغيه</button>':s==='check'||s==='out'?'<button type="button" class="tick yes" data-t="delivered">أكّد إنه تم</button><button type="button" class="edit" data-t="off">الغيه</button>':tick('paid',M.done)+'<button type="button" class="edit ok" data-t="delivered" aria-label="مؤكّد، اكبس لتشيل التأكيد">✓ مؤكّد</button>'};
  const tick=(k,txt)=>`<button type="button" class="tick" data-t="${k}" aria-pressed="${!!p[k]}"><i aria-hidden="true">${p[k]?'✓':'✕'}</i><span>${txt}</span>${p[k]&&fmt(p[k+'Date'])?`<small>${esc(fmt(p[k+'Date']))}${k==='paid'&&paidTimed(p)?`، <span>${esc(time(p.paidAt))}</span>`:''}</small>`:''}</button>`;
  const clk=t=>t?new Date('2026-01-01T'+t).toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'}):'';
- const bits=mine1()?[p.time&&'الساعة '+clk(p.time),p.editorId?'المساعد: '+edName(p.editorId)+(p.fee?' ('+cash(p.fee,'دينار')+')':''):'بدون مساعد',p.editorId&&p.fee&&p.amount&&'صافي إلك '+cash(net(p),'دينار'),p.got&&!p.paid&&'واصل '+cash(p.got,'دينار')+(p.amount?'، باقي عند الزبون '+cash(owe(p),'دينار'):'')].filter(Boolean):[(sel==='all'||seek)&&M.who+': '+edName(p.editorId),!debt()&&p.sent&&'انضاف '+fmt(p.sent)+clock(p)].filter(Boolean),L=LEVELS.indexOf(p.level||'');
+ const bits=mine1()?[p.time&&'الساعة '+clk(p.time),p.editorId?'المساعد: '+edName(p.editorId)+(p.fee?' ('+cash(p.fee,'دينار')+')':''):'بدون مساعد',p.editorId&&p.fee&&p.amount&&'صافي إلك '+cash(net(p),'دينار'),p.got&&!p.paid&&'واصل '+cash(p.got,'دينار')+(p.amount?'، باقي عند الزبون '+cash(owe(p),'دينار'):'')].filter(Boolean):[(sel==='all'||seek)&&M.who+': '+edName(p.editorId),shoot()&&p.id.startsWith('m-')?'من أوردراتي':!debt()&&p.sent&&'انضاف '+fmt(p.sent)+clock(p)].filter(Boolean),L=LEVELS.indexOf(p.level||'');
  const amt=`<button type="button" class="amt${p.amount==null?' none':''}" data-t="amount" aria-label="المبلغ: ${p.amount==null?'مش محدد':esc(money(p.amount))+' '+ccy(p)}">${p.amount==null?'+ المبلغ':esc(cash(p.amount,ccy(p)))}</button>`,mid=simple()?'':`<div class="mid"><button type="button" class="lvl l${L}" data-t="level" aria-label="المستوى: ${LEVELS[L]||'مش محدد'}">${LEVELS[L]||'+ مستوى'}</button>${amt}</div>`;
  return`<article class="item${simple()?'':' e'}${mine1()?' my'+(st(p)==='off'?' off':''):''}" data-p="${esc(p.id)}"><div><h3><bdi>${esc([p.client,p.venue].filter(Boolean).join(' - '))}${p.event?`\u00a0- <span>${esc(fmt(p.event).replaceAll('/','-'))}</span>`:''}</bdi></h3><p>${bits.map(b=>`<span>${esc(b)}</span>`).join(' · ')}</p></div>${mid}
  ${noteBox(p)}
@@ -309,8 +309,18 @@ const strip=({id,...d})=>d;
 let chain=Promise.resolve();
 const write=fn=>chain=chain.then(async()=>{try{await fn()}catch(e){console.error(e);toast('ما انحفظ التغيير. جرّب مرة تانية.')}});
 const ready=()=>{if(db&&gotE&&gotP)return true;toast('البيانات لسا ما حمّلت.');return false};
-function put(list){const col=M.p;for(const p of list){const i=prs.findIndex(x=>x.id===p.id);i<0?prs.push(p):prs[i]=p;write(()=>db.doc(col+'/'+p.id).set(strip(p)))}render()}
-function drop(list){const col=M.p;const ids=list.map(p=>p.id);prs=prs.filter(p=>!ids.includes(p.id));for(const id of ids)write(()=>db.doc(col+'/'+id).delete());render()}
+/* المساعد بأوردراتي: لما يتأكّد الأوردر بينزل حسابه لحاله على التصوير، وبيضلوا متل بعض. المدفوع ما بينلمس */
+function side2(m,id,o){const l=store[m].prs,i=l.findIndex(x=>x.id===id);if(o)i<0?l.push(o):l[i]=o;else if(i>=0)l.splice(i,1);
+ const c=MODES[m].p;write(()=>o?db.doc(c+'/'+id).set(strip(o)):db.doc(c+'/'+id).delete())}
+function link(p,gone){
+ if(mine1()){const id='m-'+p.id,old=store.shoot.prs.find(x=>x.id===id);if(old?.paid)return;
+  if(gone||!p.delivered||p.level==='ملغي'||!p.editorId){if(old)side2('shoot',id,null);return}
+  const o={client:p.client,venue:p.venue,event:p.event,editorId:p.editorId,amount:p.fee??null};if(old&&Object.keys(o).every(k=>(old[k]??null)===(o[k]??null)))return;
+  side2('shoot',id,{...(old||{sent:p.event||today(),createdAt:Date.now(),currency:'',level:'',delivered:false,deliveredDate:null,paid:false,paidDate:null,notes:'',name:nm(p)}),...o,id})}
+ else if(shoot()&&!gone&&p.id.startsWith('m-')){const m=store.mine.prs.find(x=>'m-'+x.id===p.id);
+  if(m&&((m.fee??null)!==(p.amount??null)||m.editorId!==p.editorId))side2('mine',m.id,{...m,fee:p.amount??null,editorId:p.editorId})}}
+function put(list){const col=M.p;for(const p of list){const i=prs.findIndex(x=>x.id===p.id);i<0?prs.push(p):prs[i]=p;write(()=>db.doc(col+'/'+p.id).set(strip(p)));link(p)}render()}
+function drop(list){const col=M.p;const ids=list.map(p=>p.id);list.forEach(p=>link(p,true));prs=prs.filter(p=>!ids.includes(p.id));for(const id of ids)write(()=>db.doc(col+'/'+id).delete());render()}
 
 $('qText').oninput=preview;
 $('qText').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('quick').requestSubmit()}};
@@ -368,7 +378,7 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(!b||!ready())return;
  if(t==='paid')p.paidAt=p.paidDate?Date.now():null;
  if(t==='paid'&&!simple()&&p.paid&&!p.delivered){p.delivered=true;p.deliveredDate=stamp(p)}
  if(t==='delivered'&&!p.delivered){p.paid=false;p.paidDate=null;p.paidAt=null}
- put([p]);toast(p.client+': '+M.lab[st(p)],()=>put([old]))};
+ put([p]);toast(p.client+': '+M.lab[st(p)]+(mine1()&&t==='delivered'&&p.delivered&&p.editorId?'. ونزل '+edName(p.editorId)+' على التصوير'+(p.fee?' بـ'+cash(p.fee,'دينار'):' بلا مبلغ'):''),()=>put([old]))};
 /* الملاحظة بتنكتب بمكانها، وبتنحفظ لما تخلص */
 let noting=false;
 function editNote(b,p){const a=document.createElement('textarea');a.value=p.notes||'';a.dir='auto';a.rows=2;a.setAttribute('aria-label','ملاحظة');a.placeholder='اكتب الملاحظة';
@@ -392,7 +402,7 @@ function rep(){
  const f=$('rF').value,a=mine().filter(p=>!f||st(p)===f).sort((x,y)=>added(x)-added(y));
  const n=k=>a.filter(p=>st(p)===k).length,sum=k=>k==='off'?[]:tot(a.filter(p=>st(p)===k)),live=a.filter(p=>st(p)!=='off'&&p.amount!=null);
  const parts=[M.the+': '+a.length,...M.states.filter(k=>!f||k===f).map(k=>M.lab[k]+': '+n(k)+(sum(k).length?' ('+sum(k).join(' + ')+')':'')),...(mine1()&&live.length?['صافي إلك بعد المساعدين: '+cash(live.reduce((t,p)=>t+net(p),0),'دينار')]:[])];
- return{a,all:sel==='all',amt:simple()||a.some(p=>p.amount),del:!simple()||mine1(),recv:mine1()?'تأكّد':'تم الاستلام',day:M.day,done:M.done,nm:p=>nm(p)+(debt()?' ('+side(p)+')':kd()&&st(p)==='out'?' (جاي)':mine1()&&st(p)==='off'?' (ملغي)':''),item:M.item,who:M.who,title:'ريبورت '+(sel==='all'?M.title:edName(sel)),parts,date:fmt(today())};
+ return{a,all:sel==='all',amt:simple()||a.some(p=>p.amount),del:!simple()||mine1(),recv:mine1()?'تأكّد':'تم الاستلام',day:M.day,done:M.done,nm:p=>nm(p)+(debt()?' ('+side(p)+')':kd()&&st(p)==='out'&&p.event>today()?' (جاي)':mine1()&&st(p)==='off'?' (ملغي)':''),item:M.item,who:M.who,title:'ريبورت '+(sel==='all'?M.title:edName(sel)),parts,date:fmt(today())};
 }
 function drawR(){
  const R=rep(),c=(p,k)=>`<td class="${p[k]?'y':'n'}">${p[k]?'✓':'✕'}${p[k]&&fmt(p[k+'Date'])?`<small>${esc(fmt(p[k+'Date']))}</small>`:''}</td>`;
