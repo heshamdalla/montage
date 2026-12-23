@@ -25,7 +25,7 @@ input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(-
 <style>
 header{background:var(--sea);color:#fff;padding:20px 0 22px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-#tabs{margin:0;font-size:27px;line-height:1.2;display:flex;gap:4px;flex-wrap:wrap}#tabs button{background:none;color:#a9c4e2;font-weight:600;padding:4px 12px;border-radius:10px}#tabs button[aria-pressed=true]{color:#fff;font-weight:700;background:#1b3a5e;box-shadow:inset 0 -3px var(--sky)}#brand{margin:0;width:100%;font-size:17px;font-weight:600;color:var(--sky);line-height:1.2}
+#tabs{margin:0;font-size:27px;line-height:1.2;display:flex;gap:4px;flex-wrap:wrap}#tabs button{background:none;color:#a9c4e2;font-weight:600;padding:4px 12px;border-radius:10px}#tabs button[aria-pressed=true]{color:#fff;font-weight:700;background:#1b3a5e;box-shadow:inset 0 -3px var(--sky)}
 #install{background:var(--sky);color:var(--sea);font-weight:600}
 .tools{display:flex;gap:8px;flex-wrap:wrap}#net,#fresh,#exp{background:#1b3a5e;color:#fff;font-size:14px}#fresh span{font-size:18px}#fresh:disabled{opacity:.6}#net[data-s=ok]{color:#8ff0c8}#net[data-s=offline],#net[data-s=error],#net[data-s=badkey],#net[data-s=unpaired]{background:#5a3a06;color:#ffe2a8}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
@@ -39,7 +39,7 @@ header{background:var(--sea);color:#fff;padding:20px 0 22px}
 @media(max-width:640px){#tabs{font-size:15px;width:100%}#tabs button{flex:1 1 auto;padding:4px 6px}.quick{grid-template-columns:minmax(0,1fr) auto}.quick textarea{grid-column:1/-1}}
 </style>
 <header><div class="wrap">
- <div class="top"><h1 id="brand" hidden></h1><div id="tabs"><button type="button" data-m="edit">حسابات المونتاج</button><button type="button" data-m="shoot">أوردرات التصوير</button><button type="button" data-m="mine">أوردراتي</button><button type="button" data-m="debt">دفعات وديون</button></div><button id="install" type="button" hidden>ثبّته كبرنامج</button><div class="tools"><button id="fresh" type="button"><span aria-hidden="true">↻</span> تحديث</button><button id="exp" type="button">اكسبورت</button><button id="net" type="button" aria-live="polite"></button></div></div>
+ <div class="top"><div id="tabs"><button type="button" data-m="edit">حسابات المونتاج</button><button type="button" data-m="shoot">أوردرات التصوير</button><button type="button" data-m="mine">أوردراتي</button><button type="button" data-m="debt">دفعات وديون</button></div><button id="install" type="button" hidden>ثبّته كبرنامج</button><div class="tools"><button id="fresh" type="button"><span aria-hidden="true">↻</span> تحديث</button><button id="exp" type="button">اكسبورت</button><button id="net" type="button" aria-live="polite"></button></div></div>
  <nav class="chips" id="chips" aria-label="المونتيرية"></nav>
  <form class="quick" id="quick">
   <textarea id="qText" rows="1" dir="auto" aria-label="مشروع جديد" placeholder="الصق اسم المشروع هون، أو كم مشروع كل واحد بسطر"></textarea>
@@ -379,7 +379,9 @@ $('tabs').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(!m||m===m
  store[mode]={eds,prs};for(const x in MODES)if(MODES[x].e===M.e)store[x].eds=eds;mode=m;M=MODES[m];({eds,prs}=store[m]);mem('mode',m);
  sel=mem(M.sel)||'all';if(sel!=='all'&&!eds.some(x=>x.id===sel))sel='all';
  filt='';$('find').value='';$('qText').value='';$('qEd').value='';preview();shown.clear();chosen.clear();$('toast').hidden=true;undoFn=null;render()};
-Sync.title(t=>{$('brand').textContent=t;$('brand').hidden=!t;document.title=t||'حسابات'});
+/* اسم البرنامج: بيجي مع الربط، وبينحط على النافذة وعلى البرنامج المثبّت من جوّا الجهاز بس */
+Sync.title(async t=>{document.title=t||'حسابات';if(!t)return;let m=document.querySelector('meta[name=apple-mobile-web-app-title]');if(!m){m=document.createElement('meta');m.name='apple-mobile-web-app-title';document.head.append(m)}m.content=t;
+ try{const u=new URL('manifest.webmanifest',location.href).href,j=await(await fetch(u+'?base')).json();if(j.name!==t){j.name=t;j.short_name=t.split('|')[0].trim()}await(await caches.open('brand')).put(u,new Response(JSON.stringify(j),{headers:{'content-type':'application/manifest+json'}}))}catch(e){console.warn(e)}});
 $('formA').onsubmit=e=>{e.preventDefault();const old=prs.find(p=>p.id===cur.id),v=$('aAmt').value;$('dlgA').close();if(!old||!ready())return;
  const amount=v===''?null:+v;const got=$('aGot').value===''?null:+$('aGot').value,fee=$('aFeeL').hidden?old.fee??null:$('aFee').value===''?null:+$('aFee').value,currency=kd()||amount===null?old.currency||'':$('formA').querySelector('.pay').dataset.cur;if(amount===old.amount&&fee===(old.fee??null)&&(!mine1()||got===(old.got??null))&&(kd()||currency===ccy(old)))return;put([{...old,amount,currency,...(mine1()?{fee,got}:{})}]);toast('المبلغ: '+(amount===null?'بلا':cash(amount,kd()?'دينار':currency)),()=>{const c=prs.find(x=>x.id===old.id);if(c)put([{...c,amount:old.amount,currency:old.currency||'',...(mine1()?{fee:old.fee??null,got:old.got??null}:{})}])})};
 $('stats').onclick=e=>{const b=e.target.closest('button');if(b){filt=filt===b.dataset.f?'':b.dataset.f;render()}};
