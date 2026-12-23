@@ -28,14 +28,16 @@ const Sync=(()=>{
   async function go(){
    /* يلي كان عم ينبعت وانقطع: بينبعت مرة تانية */
    const f=get('flight',{}),q=get('queue',{});for(const p in q)f[p]=join(f[p],q[p]);put('flight',f);put('queue',{});
-   set(Object.keys(f).length?'saving':'checking');
-   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),45000);
+   /* على دفعات صغيرة، لأن الشيت بطيء */
+   const all=Object.entries(f),part=all.slice(0,8),rest=Object.fromEntries(all.slice(8));
+   set(all.length?'saving':'checking');
+   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),60000);
    try{
-    const r=await fetch(pair.url,{method:'POST',body:JSON.stringify({key:pair.key,ops:Object.entries(f).map(([path,o])=>({path,...o}))}),signal:ctl.signal,credentials:'omit',redirect:'follow'});
+    const r=await fetch(pair.url,{method:'POST',body:JSON.stringify({key:pair.key,ops:part.map(([path,o])=>({path,...o}))}),signal:ctl.signal,credentials:'omit',redirect:'follow'});
     const d=await r.json();
     if(d.error==='key')return set('badkey');
     if(d.error||!Array.isArray(d.projects)||!Array.isArray(d.editors))return set('error');
-    {const{title,...x}=d;put('data',apply(full(x),get('queue',{})))}put('flight',{});put('seen',true);if(d.title&&d.title!==get('title')){put('title',d.title);onTitle(d.title)}emit();
+    {const{title,...x}=d;put('data',apply(apply(full(x),rest),get('queue',{})))}put('flight',rest);put('seen',true);if(d.title&&d.title!==get('title')){put('title',d.title);onTitle(d.title)}emit();
     set(pending()?'saving':'ok');if(pending())again=true;
    }catch(e){console.warn(e);set(navigator.onLine?'error':'offline')}finally{clearTimeout(t)}
   }
