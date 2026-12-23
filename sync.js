@@ -3,7 +3,7 @@ const Sync=(()=>{
  const K='montage.',get=(k,d)=>{try{return JSON.parse(localStorage.getItem(K+k))??d}catch{return d}},put=(k,v)=>localStorage.setItem(K+k,JSON.stringify(v));
  const subs={};let state='idle',onState=()=>{},running=false,again=false,timer;
  const PAIR=/#?pair=(https%3A%2F%2Fscript\.google\.com%2Fmacros%2Fs%2F[\w-]+%2Fexec)~([0-9a-f]{64})/;
- const data=()=>get('data',{editors:[],projects:[]});
+ const full=d=>{for(const c of['editors','projects','shooters','orders'])d[c]??=[];return d},data=()=>full(get('data',{}));
  const set=s=>{state=s;onState(s,pending())};
  const pending=()=>new Set([...Object.keys(get('queue',{})),...Object.keys(get('flight',{}))]).size;
  const emit=()=>{const d=data();for(const c in subs)subs[c]({metadata:{},docs:d[c].map(o=>({id:o.id,data:()=>{const{id,...x}=o;return x}}))})};
@@ -35,7 +35,7 @@ const Sync=(()=>{
     const d=await r.json();
     if(d.error==='key')return set('badkey');
     if(d.error||!Array.isArray(d.projects)||!Array.isArray(d.editors))return set('error');
-    put('data',apply(d,get('queue',{})));put('flight',{});put('seen',true);emit();
+    put('data',apply(full(d),get('queue',{})));put('flight',{});put('seen',true);emit();
     set(pending()?'saving':'ok');if(pending())again=true;
    }catch(e){console.warn(e);set(navigator.onLine?'error':'offline')}finally{clearTimeout(t)}
   }
