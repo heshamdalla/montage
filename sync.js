@@ -56,4 +56,4 @@ const downloads={save:async({filename,data})=>{
 window.claude={use:async n=>({db:Sync.db,downloads})[n]||null};
 if('serviceWorker'in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js');
  /* نسخة جديدة: بيتحدّث لحاله إذا ما في شي عم ينكتب */
- navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('dialog[open]')&&!document.getElementById('qText').value)location.reload()})}
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('dialog[open],.item textarea')&&!document.getElementById('qText').value)location.reload()})}
