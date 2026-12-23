@@ -27,7 +27,7 @@ header{background:var(--sea);color:#fff;padding:20px 0 22px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{margin:0;font-size:34px;line-height:1.15}
 #install{background:var(--sky);color:var(--sea);font-weight:600}
-#net{background:#1b3a5e;color:#fff;font-size:14px}#net[data-s=ok]{color:#8ff0c8}#net[data-s=offline],#net[data-s=error],#net[data-s=badkey],#net[data-s=unpaired]{background:#5a3a06;color:#ffe2a8}
+.tools{display:flex;gap:8px;flex-wrap:wrap}#net,#fresh{background:#1b3a5e;color:#fff;font-size:14px}#fresh span{font-size:18px}#fresh:disabled{opacity:.6}#net[data-s=ok]{color:#8ff0c8}#net[data-s=offline],#net[data-s=error],#net[data-s=badkey],#net[data-s=unpaired]{background:#5a3a06;color:#ffe2a8}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
 .chip{background:#1b3a5e;color:#fff}.chip[aria-pressed=true]{background:#fff;color:var(--sea);font-weight:600}
 .chip b{background:var(--pink);color:#fff;border-radius:99px;font-size:13px;padding:1px 8px;margin-inline-start:8px}
@@ -39,7 +39,7 @@ h1{margin:0;font-size:34px;line-height:1.15}
 @media(max-width:640px){.quick{grid-template-columns:minmax(0,1fr) auto}.quick textarea{grid-column:1/-1}}
 </style>
 <header><div class="wrap">
- <div class="top"><h1>حسابات المونتاج</h1><button id="install" type="button" hidden>ثبّته كبرنامج</button><button id="net" type="button" aria-live="polite"></button></div>
+ <div class="top"><h1>حسابات المونتاج</h1><button id="install" type="button" hidden>ثبّته كبرنامج</button><div class="tools"><button id="fresh" type="button"><span aria-hidden="true">↻</span> تحديث</button><button id="net" type="button" aria-live="polite"></button></div></div>
  <nav class="chips" id="chips" aria-label="المونتيرية"></nav>
  <form class="quick" id="quick">
   <textarea id="qText" rows="1" dir="auto" aria-label="مشروع جديد" placeholder="الصق اسم المشروع هون، أو كم مشروع كل واحد بسطر"></textarea>
@@ -68,7 +68,7 @@ h2{font-size:19px;margin:26px 0 4px}h2 small{color:var(--mute);font-weight:400}
 .tick{display:grid;grid-template-columns:24px auto;gap:0 9px;align-items:center;text-align:start;padding:5px 12px;min-width:134px;min-height:52px;line-height:1.3}
 .tick i{grid-row:1/3;width:24px;height:24px;border-radius:7px;border:2px solid var(--mute);display:grid;place-items:center;font-style:normal;color:#fff;font-weight:700}
 .tick span:last-child{grid-row:1/3}.tick[aria-pressed=false] i{color:var(--due);border-color:var(--due)}
-.acts .tick{width:134px}.item p .lvl{min-height:34px;padding:0 12px;margin-inline-start:6px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap}.lvl.l0{background:none;border:1px dashed var(--line);color:var(--mute);font-weight:400}.lvl.l1{background:light-dark(#d9f2e6,#12463a);color:light-dark(#0a5a3e,#9ff0cf)}.lvl.l2{background:light-dark(#fdeac2,#4a3a10);color:light-dark(#634400,#ffdf94)}.lvl.l3{background:light-dark(#fbd9e2,#5a1c33);color:light-dark(#8e1239,#ffc0d2)}
+.acts .tick{width:134px}.lvl{min-height:32px;vertical-align:middle;padding:0 12px;margin-inline-start:6px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap}.lvl.l0{background:none;border:1px dashed var(--line);color:var(--mute);font-weight:400}.lvl.l1{background:light-dark(#d9f2e6,#12463a);color:light-dark(#0a5a3e,#9ff0cf)}.lvl.l2{background:light-dark(#fdeac2,#4a3a10);color:light-dark(#634400,#ffdf94)}.lvl.l3{background:light-dark(#fbd9e2,#5a1c33);color:light-dark(#8e1239,#ffc0d2)}
 .tick small span{white-space:nowrap}.tick small{color:var(--mute);font-size:13px}
 .tick[aria-pressed=true] i{background:var(--ok);border-color:var(--ok)}
 .edit{background:none;text-decoration:underline;text-underline-offset:4px;padding:0 8px}
@@ -233,7 +233,7 @@ const noteBox=p=>!p.notes?'<button type="button" class="note none" data-t="noteE
 function row(p){
  const tick=(k,txt)=>`<button type="button" class="tick" data-t="${k}" aria-pressed="${!!p[k]}"><i aria-hidden="true">${p[k]?'✓':'✕'}</i><span>${txt}</span>${p[k]&&fmt(p[k+'Date'])?`<small>${esc(fmt(p[k+'Date']))}${k==='paid'&&paidTimed(p)?`، <span>${esc(time(p.paidAt))}</span>`:''}</small>`:''}</button>`;
  const bits=[(sel==='all'||seek)&&'المونتير: '+edName(p.editorId),p.sent&&'انضاف '+fmt(p.sent)+clock(p),p.amount&&money(p.amount)+' د.ك'].filter(Boolean),L=LEVELS.indexOf(p.level||'');
- return`<article class="item" data-p="${esc(p.id)}"><div><h3><bdi>${esc([p.client,p.venue].filter(Boolean).join(' - '))}${p.event?` <span>${esc(fmt(p.event).replaceAll('/','-'))}</span>`:''}</bdi></h3><p>${bits.map(b=>`<span>${esc(b)}</span>`).join(' · ')} <button type="button" class="lvl l${L}" data-t="level" aria-label="المستوى: ${LEVELS[L]||'مش محدد'}">${LEVELS[L]||'+ المستوى'}</button></p></div>
+ return`<article class="item" data-p="${esc(p.id)}"><div><h3><bdi>${esc([p.client,p.venue].filter(Boolean).join(' - '))}${p.event?` <span>${esc(fmt(p.event).replaceAll('/','-'))}</span>`:''}</bdi> <button type="button" class="lvl l${L}" data-t="level" aria-label="المستوى: ${LEVELS[L]||'مش محدد'}">${LEVELS[L]||'+ المستوى'}</button></h3><p>${bits.map(b=>`<span>${esc(b)}</span>`).join(' · ')}</p></div>
  ${noteBox(p)}
  <div class="acts">${tick('delivered','تم الاستلام')}${tick('paid','تم الدفع')}<button type="button" class="edit" data-t="edit">تعديل</button></div></article>`;
 }
@@ -402,6 +402,14 @@ $('net').onclick=()=>{if(['unpaired','badkey'].includes($('net').dataset.s))$('d
 $('formL').onsubmit=e=>{e.preventDefault();if(Sync.pair($('lUrl').value)){$('lUrl').value='';$('dlgL').close()}else $('lMsg').textContent='الرابط مش كامل. انسخه من الشيت كله.'};
 let prompt0;addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt0=e;$('install').hidden=false});
 $('install').onclick=()=>{prompt0?.prompt();$('install').hidden=true};
+$('fresh').onclick=async()=>{const b=$('fresh');if(!navigator.onLine)return toast('ما في إنترنت. تغييراتك محفوظة على الجهاز.');
+ b.disabled=true;
+ try{await Sync.sync();const g=await navigator.serviceWorker?.getRegistration();
+  if(g){const flip=new Promise(ok=>{navigator.serviceWorker.addEventListener('controllerchange',()=>ok(1),{once:true});setTimeout(ok,20000)});
+   await g.update();if(g.installing||g.waiting){try{sessionStorage.setItem('q',$('qText').value)}catch{}await flip;return location.reload()}}
+  const s=$('net').dataset.s;toast(s==='ok'||s==='checking'||s==='saving'?'كل شي محدّث':'ما قدرت أحدّث البيانات. جرّب كمان مرة.')}
+ catch(e){console.warn(e);toast('ما قدرت أحدّث. جرّب كمان مرة.')}finally{b.disabled=false}};
+try{const q=sessionStorage.getItem('q');if(q){$('qText').value=q;sessionStorage.removeItem('q');preview()}}catch{}
 Sync.sync();
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>({q:$('qText').value,p:$('dlgP').open?cur:null,v:Object.fromEntries(FIELDS.map(k=>[k,$(k).value]))}));
