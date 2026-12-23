@@ -55,6 +55,7 @@ h1{margin:0;font-size:34px;line-height:1.15}
 .stat[aria-pressed=true]{border-color:#3d9be0}
 .stat span,.stat small{display:block;font-size:14px;color:var(--mute)}
 .stat strong{font-size:34px;line-height:1.15}.stat.due strong{color:var(--due)}
+#find{margin-top:20px;min-height:54px;font-size:18px;border:2px solid #3d9be0;border-radius:12px}.found{margin:22px 0 -10px;font-weight:600}
 .bar{display:flex;gap:10px;flex-wrap:wrap}.bar input{flex:1 1 220px}
 .bar button,.bar input{flex-shrink:0}
 h2{font-size:19px;margin:26px 0 4px}h2 small{color:var(--mute);font-weight:400}
@@ -75,13 +76,13 @@ main{padding-bottom:90px!important}
 #toast button{background:none;color:var(--sky);font-weight:600}
 </style>
 <main class="wrap">
+ <input id="find" type="search" enterkeyhint="search" autocomplete="off" aria-label="بحث بكل المشاريع" placeholder="ابحث: اسم العميل، القاعة، أو تاريخ الكوشة">
  <section class="stats" id="stats" aria-label="الحالة">
   <button class="stat" type="button" data-f="out"><span>عند المونتير</span><strong id="nout">0</strong><small id="mout"></small></button>
   <button class="stat due" type="button" data-f="due"><span>بانتظار الدفع</span><strong id="ndue">0</strong><small id="mdue"></small></button>
   <button class="stat" type="button" data-f="paid"><span>مدفوع</span><strong id="npaid">0</strong><small id="mpaid"></small></button>
  </section>
  <div class="bar">
-  <input id="find" type="search" aria-label="بحث" placeholder="دوّر: عميل، قاعة، أو تاريخ">
   <button id="report" class="go" type="button">ريبورت</button>
   <button id="copy" type="button">انسخ كشف الحساب</button>
   <button id="rename" type="button" hidden>عدّل اسم المونتير</button>
@@ -161,6 +162,15 @@ const money=n=>Number(n).toLocaleString('en',{maximumFractionDigits:3});
 const st=p=>p.paid?'paid':p.delivered?'due':'out';
 /* المشاريع المنقولة من الجدول القديم: الصح بلا تاريخ تلقائي */
 const stamp=p=>p.createdAt<1790000001000?null:today();
+/* القديم حسب الكوشة، والجديد حسب الإضافة وفوق القديم */
+const added=p=>p.createdAt>=1790000001000?p.createdAt:(Date.parse(p.event||p.sent)||0)/1e6;
+let seek=false;
+/* البحث: بكل المونتيرية سوا. التاريخ بأي شكل: 4/12 أو 04-12-2026 أو ٤/١٢ */
+const words=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase().trim().split(/\s+/).filter(x=>/[\p{L}\p{N}]/u.test(x));
+const hit=(p,x)=>{
+ if(/^\d{1,4}([\/.-]\d{1,4}){1,2}$/.test(x)){const a=x.split(/[\/.-]/).map(Number),e=fmt(p.event);if(!e)return false;
+  return a.length===3?e===a.join('/')||(a[2]<100&&e===[a[0],a[1],2000+a[2]].join('/')):a[1]>31?e.endsWith('/'+a.join('/')):e.startsWith(a.join('/')+'/')}
+ return[p.client,p.venue,p.notes,p.name,edName(p.editorId)].join(' ').toLowerCase().includes(x)};
 const LABEL={out:'عند المونتير',due:'بانتظار الدفع',paid:'مدفوع'};
 const FIELDS=['client','venue','event','editorId','sent','amount','deliveredDate','paidDate','notes'];
 let db=null,eds=[],prs=[],gotE=false,gotP=false,fail='',sel=mem('sel')||'all',filt='',cur=null,curE=null,undoFn=null,tt;
@@ -193,7 +203,7 @@ const opts=()=>sorted().map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</opt
 
 function row(p){
  const tick=(k,txt)=>`<button type="button" class="tick" data-t="${k}" aria-pressed="${!!p[k]}"><i aria-hidden="true">${p[k]?'✓':'✕'}</i><span>${txt}</span>${p[k]&&fmt(p[k+'Date'])?`<small>${esc(fmt(p[k+'Date']))}</small>`:''}</button>`;
- const bits=[p.event&&'الكوشة '+fmt(p.event),p.sent&&'انبعت '+fmt(p.sent),p.amount&&money(p.amount)+' د.ك',sel==='all'&&edName(p.editorId)].filter(Boolean);
+ const bits=[p.event&&'الكوشة '+fmt(p.event),p.sent&&'انبعت '+fmt(p.sent),p.amount&&money(p.amount)+' د.ك',(sel==='all'||seek)&&'المونتير: '+edName(p.editorId)].filter(Boolean);
  return`<article class="item" data-p="${esc(p.id)}"><div><h3><bdi>${esc([p.client,p.venue].filter(Boolean).join(' - '))}</bdi></h3><p>${bits.map(esc).join(' · ')}</p>${p.notes?`<p><bdi>${esc(p.notes)}</bdi></p>`:''}</div>
  <div class="acts">${tick('delivered','استلمته')}${tick('paid','دفعتله')}<button type="button" class="edit" data-t="edit">تعديل</button></div></article>`;
 }
@@ -207,11 +217,11 @@ function render(){
   $('n'+k).textContent=a.length;$('m'+k).textContent=s?money(s)+' د.ك':'';$('stats').querySelector(`[data-f=${k}]`).setAttribute('aria-pressed',filt===k)}
  for(const[k,id]of[['client','clients'],['venue','venues']])$(id).innerHTML=[...new Set(prs.map(p=>p[k]).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');
  if(!gotE||!gotP)return $('list').innerHTML=`<p class="empty">${esc(fail||'عم يحمّل المشاريع…')}</p>`;
- const w=$('find').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
- const rows=mine().filter(p=>{const h=[p.client,p.venue,p.notes,fmt(p.event),(fmt(p.event)||'').replaceAll('/','-'),edName(p.editorId)].join(' ').toLowerCase();return(!filt||st(p)===filt)&&w.every(x=>h.includes(x))})
-  .sort((a,b)=>(b.event||b.sent||'').localeCompare(a.event||a.sent||''));
- $('list').innerHTML=['out','due','paid'].map(k=>{const a=rows.filter(p=>st(p)===k);return a.length?`<section><h2>${LABEL[k]} <small>${a.length}</small></h2>${a.map(row).join('')}</section>`:''}).join('')
-  ||`<p class="empty">${mine().length?'ما في شي مطابق. غيّر البحث أو الحالة.':'ما في مشاريع بعد. الصق اسم أول مشروع فوق.'}</p>`;
+ const w=words($('find').value);seek=w.length>0;
+ const rows=(seek?prs.filter(p=>w.every(x=>hit(p,x))):mine().filter(p=>!filt||st(p)===filt))
+  .sort((a,b)=>added(b)-added(a));
+ $('list').innerHTML=(seek&&rows.length?`<p class="found">لقيت ${rows.length} بكل المونتيرية</p>`:'')+(['out','due','paid'].map(k=>{const a=rows.filter(p=>st(p)===k);return a.length?`<section><h2>${LABEL[k]} <small>${a.length}</small></h2>${a.map(row).join('')}</section>`:''}).join('')
+  ||`<p class="empty">${seek?'ما لقيت مشروع هيك. جرّب جزء من الاسم أو التاريخ بس.':mine().length?'ما في شي مطابق. غيّر البحث أو الحالة.':'ما في مشاريع بعد. الصق اسم أول مشروع فوق.'}</p>`);
 }
 function toast(msg,undo){clearTimeout(tt);$('tMsg').textContent=msg;undoFn=undo||null;$('undo').hidden=!undo;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,7000)}
 const strip=({id,...d})=>d;
@@ -238,7 +248,7 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(!b||!ready())return;
  if(t==='delivered'&&!p.delivered){p.paid=false;p.paidDate=null}
  put([p]);toast(p.client+': '+LABEL[st(p)],()=>put([old]))};
 $('undo').onclick=()=>{$('toast').hidden=true;undoFn?.()};
-$('copy').onclick=async()=>{const a=mine().filter(p=>st(p)==='due').sort((x,y)=>(x.event||'').localeCompare(y.event||''));
+$('copy').onclick=async()=>{const a=mine().filter(p=>st(p)==='due').sort((x,y)=>added(x)-added(y));
  if(!a.length)return toast((sel==='all'?'كل المشاريع':'كل مشاريع '+edName(sel))+' المستلمة مدفوعة. للقائمة الكاملة اكبس ريبورت.');
  const sum=a.reduce((t,p)=>t+(+p.amount||0),0),txt=['كشف حساب '+(sel==='all'?'المونتاج':edName(sel))+' '+fmt(today()),...a.map((p,i)=>`${i+1}. ${[p.client,p.venue,fmt(p.event),p.amount&&money(p.amount)+' د.ك',sel==='all'&&edName(p.editorId)].filter(Boolean).join(' - ')}`),'العدد: '+a.length,sum&&'المجموع: '+money(sum)+' د.ك'].filter(Boolean).join('\n');
  try{await navigator.clipboard.writeText(txt);toast('انتسخ الكشف. الصقه بالواتساب.')}catch{toast('المتصفح ما سمح بالنسخ.')}};
@@ -248,7 +258,7 @@ $('rename').onclick=()=>openE(eds.find(e=>e.id===sel));
 let dl=null;
 const nm=p=>[p.client,p.venue].filter(Boolean).join(' - ');
 function rep(){
- const f=$('rF').value,a=mine().filter(p=>!f||st(p)===f).sort((x,y)=>(x.event||'').localeCompare(y.event||''));
+ const f=$('rF').value,a=mine().filter(p=>!f||st(p)===f).sort((x,y)=>added(x)-added(y));
  const n=k=>a.filter(p=>st(p)===k).length,sum=k=>a.filter(p=>st(p)===k).reduce((t,p)=>t+(+p.amount||0),0);
  const parts=['المشاريع: '+a.length,...['out','due','paid'].filter(k=>!f||k===f).map(k=>LABEL[k]+': '+n(k)+(sum(k)?' ('+money(sum(k))+' د.ك)':''))];
  return{a,all:sel==='all',amt:a.some(p=>p.amount),title:'ريبورت '+(sel==='all'?'كل المونتيرية':edName(sel)),parts,date:fmt(today())};

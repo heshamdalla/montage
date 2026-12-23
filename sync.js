@@ -54,4 +54,6 @@ const downloads={save:async({filename,data})=>{
  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')throw{code:'declined'}}}
  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
 window.claude={use:async n=>({db:Sync.db,downloads})[n]||null};
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker'in navigator){const had=navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js');
+ /* نسخة جديدة: بيتحدّث لحاله إذا ما في شي عم ينكتب */
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!document.querySelector('dialog[open]')&&!document.getElementById('qText').value)location.reload()})}
