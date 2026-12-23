@@ -27,7 +27,7 @@ header{background:var(--sea);color:#fff;padding:20px 0 22px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{margin:0;font-size:27px;line-height:1.2;display:flex;gap:4px;flex-wrap:wrap}h1 button{background:none;color:#a9c4e2;font-weight:600;padding:4px 12px;border-radius:10px}h1 button[aria-pressed=true]{color:#fff;font-weight:700;background:#1b3a5e;box-shadow:inset 0 -3px var(--sky)}
 #install{background:var(--sky);color:var(--sea);font-weight:600}
-.tools{display:flex;gap:8px;flex-wrap:wrap}#net,#fresh{background:#1b3a5e;color:#fff;font-size:14px}#fresh span{font-size:18px}#fresh:disabled{opacity:.6}#net[data-s=ok]{color:#8ff0c8}#net[data-s=offline],#net[data-s=error],#net[data-s=badkey],#net[data-s=unpaired]{background:#5a3a06;color:#ffe2a8}
+.tools{display:flex;gap:8px;flex-wrap:wrap}#net,#fresh,#exp{background:#1b3a5e;color:#fff;font-size:14px}#fresh span{font-size:18px}#fresh:disabled{opacity:.6}#net[data-s=ok]{color:#8ff0c8}#net[data-s=offline],#net[data-s=error],#net[data-s=badkey],#net[data-s=unpaired]{background:#5a3a06;color:#ffe2a8}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
 .chip{background:#1b3a5e;color:#fff}.chip[aria-pressed=true]{background:#fff;color:var(--sea);font-weight:600}
 .chip b{background:var(--pink);color:#fff;border-radius:99px;font-size:13px;padding:1px 8px;margin-inline-start:8px}
@@ -39,7 +39,7 @@ h1{margin:0;font-size:27px;line-height:1.2;display:flex;gap:4px;flex-wrap:wrap}h
 @media(max-width:640px){h1{font-size:20px;width:100%}h1 button{flex:1;padding:4px 6px}.quick{grid-template-columns:minmax(0,1fr) auto}.quick textarea{grid-column:1/-1}}
 </style>
 <header><div class="wrap">
- <div class="top"><h1 id="tabs"><button type="button" data-m="edit">حسابات المونتاج</button><button type="button" data-m="shoot">أوردرات التصوير</button></h1><button id="install" type="button" hidden>ثبّته كبرنامج</button><div class="tools"><button id="fresh" type="button"><span aria-hidden="true">↻</span> تحديث</button><button id="net" type="button" aria-live="polite"></button></div></div>
+ <div class="top"><h1 id="tabs"><button type="button" data-m="edit">حسابات المونتاج</button><button type="button" data-m="shoot">أوردرات التصوير</button></h1><button id="install" type="button" hidden>ثبّته كبرنامج</button><div class="tools"><button id="fresh" type="button"><span aria-hidden="true">↻</span> تحديث</button><button id="exp" type="button">اكسبورت</button><button id="net" type="button" aria-live="polite"></button></div></div>
  <nav class="chips" id="chips" aria-label="المونتيرية"></nav>
  <form class="quick" id="quick">
   <textarea id="qText" rows="1" dir="auto" aria-label="مشروع جديد" placeholder="الصق اسم المشروع هون، أو كم مشروع كل واحد بسطر"></textarea>
@@ -157,6 +157,15 @@ dialog label{display:block;font-size:14px;color:var(--mute)}dialog label>:not(sp
  <h2 id="aH">قديش الحساب؟</h2><p class="full"><bdi id="aWho"></bdi></p>
  <div class="full pay"><label><span id="aCur"></span><input id="aAmt" type="number" min="0" step="0.001" inputmode="decimal"></label><div class="sums"></div></div>
  <div class="end"><button class="go" type="submit">احفظ</button><button type="button" data-x>إلغاء</button></div>
+</form></dialog>
+<dialog id="dlgX" aria-labelledby="xH"><form id="formX">
+ <h2 id="xH">اكسبورت</h2><p class="full">ملف PDF فيه كل المونتاج وكل التصوير، والداتا كاملة محفوظة جوّاته.</p>
+ <button class="pick go" type="submit">احفظ PDF لكل شي</button>
+ <button class="pick" type="button" id="xPick">رجّع من ملف قديم<small>بيرجّع الناقص بس، وما بيغيّر الموجود</small></button>
+ <input type="file" id="xFile" accept="application/pdf,.pdf" aria-label="ملف الاكسبورت" hidden>
+ <p class="full" id="xMsg" role="status"></p>
+ <button class="pick go" type="button" id="xDo" hidden>رجّعهم</button>
+ <div class="end"><button type="button" data-x>إغلاق</button></div>
 </form></dialog>
 <dialog id="dlgL" aria-labelledby="lH"><form id="formL">
  <h2 id="lH">اربط الجهاز بالشيت</h2>
@@ -356,8 +365,9 @@ function drawR(){
  $('rH').textContent=R.title;$('rSum').textContent=[R.date,...R.parts].join(' · ');$('rMsg').hidden=true;
  $('rT').innerHTML=R.a.length?`<thead><tr><th>${M.item}</th><th>الكوشة</th>${R.amt?`<th>المبلغ ${shoot()?'د.ك':'$'}</th>`:''}${R.del?'<th>تم الاستلام</th>':''}<th>تم الدفع</th></tr></thead><tbody>${R.a.map(p=>`<tr><td><bdi>${esc(nm(p))}</bdi>${R.all?`<small>${esc(edName(p.editorId))}</small>`:''}</td><td>${esc(fmt(p.event)||'—')}</td>${R.amt?`<td>${p.amount?esc(money(p.amount)):'—'}</td>`:''}${R.del?c(p,'delivered'):''}${c(p,'paid')}</tr>`).join('')}</tbody>`:'<tbody><tr><td>ما في شي بهالحالة.</td></tr></tbody>';
 }
+const extra=p=>[p.level&&'المستوى: '+p.level,p.sent&&'انضاف '+fmt(p.sent),p.notes&&'ملاحظة: '+p.notes.replace(/\s+/g,' ')].filter(Boolean).join('  ·  ');
 function pages(R){
- const W=1240,H=1754,M=80,F='"IBM Plex Sans Arabic",sans-serif',per=30,out=[],N=Math.max(1,Math.ceil(R.a.length/per));
+ const W=1240,H=1754,M=80,F='"IBM Plex Sans Arabic",sans-serif',per=R.full?20:30,rh=R.full?66:44,out=[],N=Math.max(1,Math.ceil(R.a.length/per));
  const X=W-M,cols=R.del?{event:R.all?590:700,ed:430,amt:R.all?0:530,del:R.all?270:360,paid:R.all?150:200}:{event:R.all?640:740,ed:480,amt:R.all?330:530,del:0,paid:R.all?200:300};
  for(let g=0;g<N;g++){
   const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
@@ -369,19 +379,19 @@ function pages(R){
   let y=304;const h=(t,px)=>T(t,px,y,22,600,'#50607a');
   h(R.item,X);h('الكوشة',cols.event);if(R.all)h(R.who,cols.ed);if(R.amt&&cols.amt)h('المبلغ '+(shoot()?'د.ك':'$'),cols.amt);if(R.del)h('تم الاستلام',cols.del);h('تم الدفع',cols.paid);
   x.fillStyle='#0a2540';x.fillRect(M,y+16,W-2*M,3);
-  R.a.slice(g*per,g*per+per).forEach(p=>{y+=44;
+  R.a.slice(g*per,g*per+per).forEach((p,k)=>{y+=k?rh:44;
    T(nm(p)+(R.all&&R.del&&p.amount?' ('+cash(p.amount)+')':''),X,y+12,23,600,'#0a2540',X-cols.event-20);T(fmt(p.event)||'—',cols.event,y+12,22,400,'#0a2540');
    if(R.all)T(edName(p.editorId),cols.ed,y+12,22,400,'#0a2540',140);if(R.amt&&cols.amt)T(p.amount?money(p.amount):'—',cols.amt,y+12,22,400,'#0a2540');
    for(const[k,px]of[...(R.del?[['delivered',cols.del]]:[]),['paid',cols.paid]]){const d=p[k]&&fmt(p[k+'Date']);
     x.strokeStyle=p[k]?'#0b7a53':'#c2214f';x.lineWidth=4;x.lineCap='round';x.beginPath();const a=px-20,b=y+4;
     if(p[k]){x.moveTo(a-9,b);x.lineTo(a-2,b+8);x.lineTo(a+11,b-9)}else{x.moveTo(a-8,b-8);x.lineTo(a+8,b+8);x.moveTo(a+8,b-8);x.lineTo(a-8,b+8)}x.stroke();
     if(d)T(d,px-38,y+11,16,400,'#50607a')}
-   x.fillStyle='#cfd9e5';x.fillRect(M,y+27,W-2*M,1)});
+   if(R.full)T(extra(p),X,y+38,18,400,'#50607a',W-2*M);x.fillStyle='#cfd9e5';x.fillRect(M,y+(R.full?50:27),W-2*M,1)});
   if(N>1)T(`صفحة ${g+1} من ${N}`,X,H-50,20,400,'#50607a');
   out.push(cv)}
  return out;
 }
-function pdf(cvs){
+function pdf(cvs,data){
  const enc=new TextEncoder(),buf=[],off=[];let len=0;const add=d=>{const b=typeof d==='string'?enc.encode(d):d;buf.push(b);len+=b.length},obj=(i,f)=>{off[i]=len;add(i+' 0 obj\n');f();add('\nendobj\n')};
  const n=cvs.length;add('%PDF-1.4\n');
  obj(1,()=>add('<</Type/Catalog/Pages 2 0 R>>'));obj(2,()=>add(`<</Type/Pages/Count ${n}/Kids[${cvs.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`));
@@ -389,9 +399,29 @@ function pdf(cvs){
   obj(o,()=>add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${o+1} 0 R>>>>/Contents ${o+2} 0 R>>`));
   obj(o+1,()=>{add(`<</Type/XObject/Subtype/Image/Width ${c.width}/Height ${c.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>stream\n`);add(j);add('\nendstream')});
   obj(o+2,()=>add(`<</Length ${q.length}>>stream\n${q}\nendstream`))});
- const xr=len,t=3+n*3;add(`xref\n0 ${t}\n0000000000 65535 f \n${off.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')}trailer<</Size ${t}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
+ const t=3+n*3;if(data)add(MARK+b64(JSON.stringify(data))+'\n');const xr=len;add(`xref\n0 ${t}\n0000000000 65535 f \n${off.slice(1).map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')}trailer<</Size ${t}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
  return new Blob(buf,{type:'application/pdf'});
 }
+/* الاكسبورت: كل شي بملف واحد، والداتا نفسها مخفية جوّا الـPDF حتى ترجع منه */
+const MARK='%MONTAGE-DATA ',COLS=['editors','projects','shooters','orders'];
+const b64=t=>{let o='';for(const c of new TextEncoder().encode(t))o+=String.fromCharCode(c);return btoa(o)};
+const every=()=>{const s={...store,[mode]:{eds,prs}};return{editors:s.edit.eds,projects:s.edit.prs,shooters:s.shoot.eds,orders:s.shoot.prs}};
+function inMode(m,f){const k=[mode,M,eds,prs,sel,$('rF').innerHTML,$('rF').value],d=every();mode=m;M=MODES[m];eds=d[M.e];prs=d[M.p];sel='all';$('rF').innerHTML='<option value=""></option>';
+ try{return f()}finally{[mode,M,eds,prs,sel]=k;$('rF').innerHTML=k[5];$('rF').value=k[6]}}
+const tell=t=>{$('xMsg').textContent=t};let back=null;
+$('exp').onclick=()=>{if(!ready())return;tell('');back=null;$('xDo').hidden=true;$('xFile').value='';for(const w of[400,600,700])document.fonts?.load(`${w} 24px "IBM Plex Sans Arabic"`,'ريبورت A').catch(()=>{});$('dlgX').showModal()};
+$('formX').onsubmit=async e=>{e.preventDefault();const cvs=Object.keys(MODES).flatMap(m=>inMode(m,()=>pages({...rep(),full:true,title:M.title})));
+ try{await dl.save({filename:`كل الحسابات ${fmt(today()).replaceAll('/','-')}.pdf`,data:pdf(cvs,{v:1,at:Date.now(),...every()})});tell('انحفظ الملف.')}catch(e){if(e?.code!=='declined'){console.error(e);tell('ما انحفظ الملف. جرّب كمان مرة.')}}};
+$('xPick').onclick=()=>$('xFile').click();
+$('xFile').onchange=async()=>{const f=$('xFile').files[0];back=null;$('xDo').hidden=true;if(!f)return;
+ try{const t=await f.text(),i=t.lastIndexOf('\n'+MARK);if(i<0)throw 0;
+  const a=t.slice(i+1+MARK.length).split('\n')[0].trim(),d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(a),z=>z.charCodeAt(0)))),now=every();
+  back=COLS.flatMap(c=>(Array.isArray(d[c])?d[c]:[]).filter(x=>x&&/^[\w-]{1,60}$/.test(x.id)&&!now[c].some(y=>y.id===x.id)).map(x=>[c,x]));
+  const n=(...c)=>back.filter(x=>c.includes(x[0])).length;
+  if(!back.length)return tell('كل يلي بالملف موجود عندك. ما في شي ناقص.');
+  tell(`ناقص عندك: ${n('projects')} مشاريع مونتاج، ${n('orders')} أوردرات تصوير، ${n('editors','shooters')} أسماء.`);$('xDo').hidden=false}
+ catch(e){console.warn(e);tell('هالملف مش من الاكسبورت.')}};
+$('xDo').onclick=()=>{if(!back||!ready())return;const l=back;back=null;$('xDo').hidden=true;for(const[c,x]of l)write(()=>db.doc(c+'/'+x.id).set(strip(x)));$('dlgX').close();toast('رجعوا '+l.length)};
 const say=t=>{$('rMsg').textContent=t;$('rMsg').hidden=false};
 $('report').onclick=()=>{if(!ready())return;$('rF').innerHTML=`<option value="">كل ${M.the}</option>`+M.states.map(k=>`<option value="${k}">${LABEL[k]}</option>`).join('');$('rF').value=filt;drawR();for(const w of[400,600,700])document.fonts?.load(`${w} 24px "IBM Plex Sans Arabic"`,'ريبورت A').catch(()=>{});$('dlgR').showModal();$('rH').focus()};
 $('rF').onchange=drawR;
@@ -428,7 +458,7 @@ async function start(s){
  for(const m in MODES){
   db.collection(MODES[m].e).onSnapshot(x=>{const v=all(x);gotE=true;if(m!==mode){store[m].eds=v;return}eds=v;if(sel!=='all'&&!eds.some(e=>e.id===sel))sel='all';if(gotP)clearTimeout(timer);render()},bad);
   db.collection(MODES[m].p).onSnapshot(x=>{const v=all(x);gotP=true;if(m!==mode){store[m].prs=v;return}prs=v;if(gotE)clearTimeout(timer);render()},bad)}
- window.claude.use('downloads').then(d=>{dl=d;$('rPdf').hidden=!d}).catch(()=>{});
+ window.claude.use('downloads').then(d=>{dl=d;$('rPdf').hidden=$('exp').hidden=!d}).catch(()=>{});
  
 }
 const NET={idle:'…',checking:'عم يتأكد…',saving:'عم يرفع…',ok:'محفوظ على الشيت',offline:'بلا إنترنت',error:'ما وصل للشيت. جرّب',badkey:'انلغى الربط. اربط من جديد',unpaired:'اربط الجهاز'};
