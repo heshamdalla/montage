@@ -123,7 +123,7 @@ dialog label{display:block;font-size:14px;color:var(--mute)}dialog label>:not(sp
  <label id="lCur">العملة<select id="currency"><option>دولار</option><option>جنيه</option><option>دينار</option></select></label>
  <label id="lFee">حساب المساعد بالدينار<input id="fee" type="number" min="0" step="0.001" inputmode="decimal"></label>
  <label id="lGot">واصل من الزبون<input id="got" type="number" min="0" step="0.001" inputmode="decimal"></label>
- <label id="lVid">عدد الفيديو<input id="videos" type="number" min="0" step="1" inputmode="numeric"></label>
+ <label id="lVid">عدد الفيديو<input id="videos" type="number" min="0" step="1" inputmode="numeric" placeholder="1"></label>
  <label id="lPho">عدد الصور<input id="photos" type="number" min="0" step="1" inputmode="numeric"></label>
  <label id="lInv">رقم الفاتورة<input id="invoice" dir="ltr"></label>
  <label id="lTime">الساعة<input id="time" type="time"></label>
@@ -570,7 +570,7 @@ function invoicePages(d,T){
  return out}
 const en=s=>{const[y,m,d]=s.split('-').map(Number);return String(d).padStart(2,'0')+' '+'Jan. Feb. Mar. Apr. May June July Aug. Sep. Oct. Nov. Dec.'.split(' ')[m-1]+' '+y};
 const iData=()=>({client:$('iCli').value.trim(),no:$('iNo').value.trim(),date:$('iDate').value?en($('iDate').value):'',text:$('iText').value.trim(),rows:[...$('iLines').children].map(e=>{const q=k=>e.querySelector('[data-k='+k+']');return{id:e.dataset.p,venue:q('venue').value.trim(),date:q('date').textContent,videos:+q('videos').value||0,photos:+q('photos').value||0,price:+q('price').value||0,only:q('only').checked,asst:q('asst').checked}})});
-const iDraw=async()=>{const T=await loadTpl();$('iTpl').hidden=!!T;$('iGo').disabled=!T;const d=iData();if(!d.rows.length)return;const c=invoicePages(d,T)[0],v=$('iView');v.width=993;v.height=1404;v.getContext('2d').drawImage(c,0,0,993,1404)};
+const iDraw=async()=>{const T=await loadTpl();$('iTpl').hidden=!!T;const d=iData();if(!d.rows.length)return;const c=invoicePages(d,T)[0],v=$('iView');v.width=993;v.height=1404;v.getContext('2d').drawImage(c,0,0,993,1404)};
 let iT;function openI(list){if(!list.length||!ready())return;iv=[...list].sort((a,b)=>added(a)-added(b));const cs=[...new Set(iv.map(p=>p.client.trim()))],nos=[...new Set(iv.map(p=>p.invoice).filter(Boolean))];
  const used=n=>prs.some(p=>p.invoice===n&&!iv.includes(p)),base=today().slice(2).replaceAll('-','');const same=nos.length===1&&iv.every(p=>p.invoice);let no=same?nos[0]:base,i=2;if(!same)while(used(no))no=base+'-'+i++;
  $('iCli').value=cs[0];$('iNo').value=no;$('iDate').value=today();$('iText').value='Photo & Video Coverage for Wedding Decorations at';
@@ -585,6 +585,7 @@ $('iLoad').onclick=()=>$('iFile').click();
 $('iFile').onchange=async()=>{const bad=t=>{$('iMsg').textContent=t;$('iMsg').hidden=false},f=$('iFile').files[0];$('iFile').value='';if(!f)return;
  try{const o=JSON.parse(await f.text()),ok=v=>typeof v==='string'&&/^data:image\/(png|jpeg);base64,/.test(v);if(o.type!=='invoice-template'||!ok(o.bg)||!ok(o.sign))throw 0;mem('tpl',JSON.stringify({bg:o.bg,sign:o.sign}));tpl=null;$('iMsg').hidden=true;await iDraw();if(!tpl)bad('ما انحفظ القالب على هالجهاز.')}catch(e){console.warn(e);bad('هالملف مش قالب الفاتورة.')}};
 $('formI').onsubmit=async e=>{e.preventDefault();const bad=t=>{$('iMsg').textContent=t;$('iMsg').hidden=false},d=iData(),T=await loadTpl();if(!T)return bad('حمّل قالب الفاتورة أول.');
+ const np=d.rows.findIndex(r=>!r.photos);if(np>=0){const e=$('iLines').children[np];bad('اكتب عدد الصور أول: '+[d.rows[np].venue||d.client,d.rows[np].date].join(' '));e.querySelector('[data-k=photos]').focus();e.scrollIntoView({block:'center'});return}
  if(d.rows.some(r=>!r.price))return bad('في أوردر بلا سعر. حط السعر أول.');
  if(!iv.every(p=>p.invoice===d.no)&&prs.some(p=>p.invoice===d.no&&!iv.some(q=>q.id===p.id)))return bad('رقم الفاتورة '+d.no+' مستعمل قبل. غيّره.');
  try{await dl.save({filename:`${d.client.replace(/[^\p{L}\p{N} ._-]/gu,'')} Invoice ${d.no}.pdf`,data:pdf(invoicePages(d,T))})}catch(e){if(e?.code!=='declined'){console.error(e);bad('ما طلعت الفاتورة. جرّب كمان مرة.')}return}
