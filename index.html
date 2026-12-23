@@ -35,6 +35,7 @@ h1{margin:0;font-size:34px;line-height:1.15}
 .quick{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;gap:10px;align-items:start}
 .quick textarea{resize:vertical;height:46px;color:var(--ink)}.quick select{color:var(--ink)}
 .quick button{min-height:46px}
+#when{border:0;margin:12px 0 0;padding:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#when legend{float:right;padding:0;margin-inline-end:4px;font-size:15px}#when label{position:relative}#when input{position:absolute;inset:0;opacity:0;min-height:0;cursor:pointer}#when span{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#1b3a5e;font-size:15px}#when input:checked+span{background:#fff;color:var(--sea);font-weight:600}#when input:checked+span::before{content:"✓";margin-inline-end:7px}#when input:focus-visible+span{outline:3px solid #3d9be0;outline-offset:2px}
 #prev{margin:10px 0 0;color:var(--sky);font-size:15px;min-height:24px}
 @media(max-width:640px){.quick{grid-template-columns:minmax(0,1fr) auto}.quick textarea{grid-column:1/-1}}
 </style>
@@ -46,6 +47,10 @@ h1{margin:0;font-size:34px;line-height:1.15}
   <select id="qEd" aria-label="لمين"></select>
   <button class="go" type="submit">ضيف المشروع</button>
  </form>
+ <fieldset id="when"><legend>تاريخ الإضافة</legend>
+  <label><input type="radio" name="when" value="now" checked><span>اليوم والوقت</span></label>
+  <label><input type="radio" name="when" value="event"><span>تاريخ الكوشة</span></label>
+ </fieldset>
  <p id="prev" aria-live="polite">بيتوزّع لحاله: العميل، القاعة، وتاريخ الكوشة.</p>
 </div></header>
 
@@ -105,7 +110,7 @@ dialog label{display:block;font-size:14px;color:var(--mute)}dialog label>*{color
  <label>القاعة أو المكان<input id="venue" list="venues" dir="auto"></label>
  <label>تاريخ الكوشة<input id="event" type="date"></label>
  <label>المونتير<select id="editorId"></select></label>
- <label>انبعت للمونتير<input id="sent" type="date"></label>
+ <label>تاريخ الإضافة<input id="sent" type="date"></label>
  <label>المبلغ بالدينار، إذا بدك<input id="amount" type="number" min="0" step="0.001" inputmode="decimal"></label>
  <label>تاريخ الاستلام<input id="deliveredDate" type="date"></label>
  <label>تاريخ الدفع<input id="paidDate" type="date"></label>
@@ -161,9 +166,10 @@ const mem=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.
 const money=n=>Number(n).toLocaleString('en',{maximumFractionDigits:3});
 const st=p=>p.paid?'paid':p.delivered?'due':'out';
 /* المشاريع المنقولة من الجدول القديم: الصح بلا تاريخ تلقائي */
-const stamp=p=>p.createdAt<1790000001000?null:today();
-/* القديم حسب الكوشة، والجديد حسب الإضافة وفوق القديم */
-const added=p=>p.createdAt>=1790000001000?p.createdAt:(Date.parse(p.event||p.sent)||0)/1e6;
+const stamp=p=>legacy(p)?null:today();
+/* المنقول من الجدول القديم بيترتّب حسب الكوشة، والباقي حسب تاريخ الإضافة يلي اختاره */
+const legacy=p=>p.createdAt>=179e10&&p.createdAt<1790000001000;
+const added=p=>legacy(p)?Date.parse(p.event||p.sent)||0:p.createdAt||Date.parse(p.sent)||0;
 let seek=false;
 /* البحث: بكل المونتيرية سوا. التاريخ بأي شكل: 4/12 أو 04-12-2026 أو ٤/١٢ */
 const words=s=>s.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase().trim().split(/\s+/).filter(x=>/[\p{L}\p{N}]/u.test(x));
@@ -188,13 +194,18 @@ function parse(line){
  else{const j=s.indexOf(' ');if(j>0){client=s.slice(0,j);venue=s.slice(j+1)}}
  return{client:client.trim(),venue:venue.trim(),event};
 }
+const byEvent=()=>document.querySelector('#when input:checked').value==='event';
+/* الوقت بيبيّن بس إذا المشروع انضاف بتاريخ اليوم */
+const clock=p=>{if(legacy(p)||!p.createdAt||!p.sent)return'';const d=new Date(p.createdAt);
+ if(iso(d.getFullYear(),d.getMonth()+1,d.getDate())!==p.sent||!(d.getHours()+d.getMinutes()+d.getSeconds()))return'';
+ return'، '+d.toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'})};
 const lines=()=>$('qText').value.split('\n').filter(l=>l.trim());
 function preview(){
  const l=lines(),t=$('qText');t.style.height='46px';if(l.length)t.style.height=Math.min(220,t.scrollHeight+2)+'px';
  if(!l.length)return $('prev').textContent='بيتوزّع لحاله: العميل، القاعة، وتاريخ الكوشة.';
- if(l.length>1)return $('prev').textContent=`${l.length} مشاريع جاهزين للإضافة`;
+ if(l.length>1){const no=byEvent()?l.filter(t=>!parse(t).event).length:0;return $('prev').textContent=`${l.length} مشاريع جاهزين للإضافة`+(no?`. ${no} بلا تاريخ كوشة، بينحط عليهم تاريخ اليوم`:'')}
  const p=parse(l[0]);
- $('prev').innerHTML=`العميل: <bdi>${esc(p.client)}</bdi> · القاعة: <bdi>${esc(p.venue||'—')}</bdi> · الكوشة: ${esc(fmt(p.event)||'بلا تاريخ')}`;
+ $('prev').innerHTML=`العميل: <bdi>${esc(p.client)}</bdi> · القاعة: <bdi>${esc(p.venue||'—')}</bdi> · الكوشة: ${esc(fmt(p.event)||'بلا تاريخ')} · بينضاف بتاريخ ${byEvent()&&p.event?esc(fmt(p.event)):'اليوم والوقت'}`;
 }
 const sorted=()=>[...eds].sort((a,b)=>(a.order||0)-(b.order||0));
 const edName=id=>eds.find(e=>e.id===id)?.name||'بلا مونتير';
@@ -203,7 +214,7 @@ const opts=()=>sorted().map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</opt
 
 function row(p){
  const tick=(k,txt)=>`<button type="button" class="tick" data-t="${k}" aria-pressed="${!!p[k]}"><i aria-hidden="true">${p[k]?'✓':'✕'}</i><span>${txt}</span>${p[k]&&fmt(p[k+'Date'])?`<small>${esc(fmt(p[k+'Date']))}</small>`:''}</button>`;
- const bits=[p.event&&'الكوشة '+fmt(p.event),p.sent&&'انبعت '+fmt(p.sent),p.amount&&money(p.amount)+' د.ك',(sel==='all'||seek)&&'المونتير: '+edName(p.editorId)].filter(Boolean);
+ const bits=[p.event&&'الكوشة '+fmt(p.event),p.sent&&'انضاف '+fmt(p.sent)+clock(p),p.amount&&money(p.amount)+' د.ك',(sel==='all'||seek)&&'المونتير: '+edName(p.editorId)].filter(Boolean);
  return`<article class="item" data-p="${esc(p.id)}"><div><h3><bdi>${esc([p.client,p.venue].filter(Boolean).join(' - '))}</bdi></h3><p>${bits.map(esc).join(' · ')}</p>${p.notes?`<p><bdi>${esc(p.notes)}</bdi></p>`:''}</div>
  <div class="acts">${tick('delivered','استلمته')}${tick('paid','دفعتله')}<button type="button" class="edit" data-t="edit">تعديل</button></div></article>`;
 }
@@ -232,10 +243,12 @@ function put(list){for(const p of list){const i=prs.findIndex(x=>x.id===p.id);i<
 function drop(list){const ids=list.map(p=>p.id);prs=prs.filter(p=>!ids.includes(p.id));for(const id of ids)write(()=>db.doc('projects/'+id).delete());render()}
 
 $('qText').oninput=preview;
+if(mem('when')==='event')document.querySelector('#when [value=event]').checked=true;
+$('when').onchange=()=>{mem('when',byEvent()?'event':'now');preview()};
 $('qText').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('quick').requestSubmit()}};
 $('quick').onsubmit=e=>{e.preventDefault();const l=lines();if(!l.length)return $('qText').focus();if(!ready())return;
  if(!$('qEd').value)return openE(null);
- const now=Date.now(),add=l.map((t,i)=>({id:uid()+i,...parse(t),name:t.trim(),editorId:$('qEd').value,sent:today(),amount:null,delivered:false,deliveredDate:null,paid:false,paidDate:null,notes:'',createdAt:now+i}));
+ const now=Date.now(),add=l.map((t,i)=>({id:uid()+i,...parse(t),name:t.trim(),editorId:$('qEd').value,sent:today(),createdAt:now+i,amount:null,delivered:false,deliveredDate:null,paid:false,paidDate:null,notes:''})).map((p,i)=>byEvent()&&p.event?{...p,sent:p.event,createdAt:+new Date(p.event+'T00:00:00')+i}:p);
  $('qText').value='';preview();filt='';$('find').value='';put(add);
  toast(add.length>1?`انضافوا ${add.length} مشاريع لـ ${edName(add[0].editorId)}`:`انضاف المشروع لـ ${edName(add[0].editorId)}`,()=>drop(add))};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('new'in b.dataset)return openE(null);sel=b.dataset.e;mem('sel',sel);render()};
