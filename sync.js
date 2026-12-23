@@ -1,9 +1,9 @@
 /* التخزين على الجهاز + المزامنة مع الشيت */
 const Sync=(()=>{
  const K='montage.',get=(k,d)=>{try{return JSON.parse(localStorage.getItem(K+k))??d}catch{return d}},put=(k,v)=>localStorage.setItem(K+k,JSON.stringify(v));
- const subs={};let state='idle',onState=()=>{},running=false,again=false,timer;
+ const subs={};let onTitle=()=>{},state='idle',onState=()=>{},running=false,again=false,timer;
  const PAIR=/#?pair=(https%3A%2F%2Fscript\.google\.com%2Fmacros%2Fs%2F[\w-]+%2Fexec)~([0-9a-f]{64})/;
- const full=d=>{for(const c of['editors','projects','shooters','orders'])d[c]??=[];return d},data=()=>full(get('data',{}));
+ const full=d=>{for(const c of['editors','projects','shooters','orders','people','debts','mine'])d[c]??=[];return d},data=()=>full(get('data',{}));
  const set=s=>{state=s;onState(s,pending())};
  const pending=()=>new Set([...Object.keys(get('queue',{})),...Object.keys(get('flight',{}))]).size;
  const emit=()=>{const d=data();for(const c in subs)subs[c]({metadata:{},docs:d[c].map(o=>({id:o.id,data:()=>{const{id,...x}=o;return x}}))})};
@@ -35,7 +35,7 @@ const Sync=(()=>{
     const d=await r.json();
     if(d.error==='key')return set('badkey');
     if(d.error||!Array.isArray(d.projects)||!Array.isArray(d.editors))return set('error');
-    put('data',apply(full(d),get('queue',{})));put('flight',{});put('seen',true);emit();
+    {const{title,...x}=d;put('data',apply(full(x),get('queue',{})))}put('flight',{});put('seen',true);if(d.title&&d.title!==get('title')){put('title',d.title);onTitle(d.title)}emit();
     set(pending()?'saving':'ok');if(pending())again=true;
    }catch(e){console.warn(e);set(navigator.onLine?'error':'offline')}finally{clearTimeout(t)}
   }
@@ -45,12 +45,12 @@ const Sync=(()=>{
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
  addEventListener('storage',e=>{if(e.key===K+'data')emit()});
  setInterval(()=>{if(!document.hidden)sync()},60000);
- return{db,sync,pair,paired:()=>!!get('pair'),watch:f=>{onState=f;f(state,pending())}};
+ return{title:f=>{onTitle=f;f(get('title',''))},db,sync,pair,paired:()=>!!get('pair'),watch:f=>{onState=f;f(state,pending())}};
 })();
 if(location.hash.includes('pair=')){const ok=Sync.pair(location.hash);history.replaceState(null,'',location.pathname);if(!ok)console.warn('bad pair link')}
 navigator.storage?.persist?.().catch(()=>{});
 const downloads={save:async({filename,data})=>{
- const f=new File([data],filename,{type:'application/pdf'});
+ const f=new File([data],filename,{type:data.type});
  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{return await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')throw{code:'declined'}}}
  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
 window.claude={use:async n=>({db:Sync.db,downloads})[n]||null};
