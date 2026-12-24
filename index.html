@@ -806,11 +806,15 @@ $('net').onclick=()=>{if(['unpaired','badkey'].includes($('net').dataset.s))$('d
 $('formL').onsubmit=e=>{e.preventDefault();if(Sync.pair($('lUrl').value)){$('lUrl').value='';$('dlgL').close()}else $('lMsg').textContent='الرابط مش كامل. انسخه من الشيت كله.'};
 let prompt0;addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt0=e;$('install').hidden=false});
 $('install').onclick=()=>{prompt0?.prompt();$('install').hidden=true};
+/* النافذة المفتوحة على نسخة قديمة بتجدّد حالها لما تكون فاضي */
+const APP='montage-35',stale=async()=>{try{const k=(await caches.keys()).filter(x=>/^montage-\d+$/.test(x)).map(x=>+x.slice(8));return k.length>0&&Math.max(...k)>+APP.slice(8)&&!!(await(await caches.open('montage-'+Math.max(...k))).match('index.html'))&&navigator.serviceWorker?.controller?.state==='activated'}catch{return false}};
+const renew=async()=>{if(!document.querySelector('dialog[open],.item textarea')&&!$('qText').value&&await stale())location.reload()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renew()});addEventListener('focus',renew);setInterval(renew,60000);
 $('fresh').onclick=async()=>{const b=$('fresh');if(!navigator.onLine)return toast('ما في إنترنت. تغييراتك محفوظة على الجهاز.');
  b.disabled=true;
  try{await Sync.sync();const g=await navigator.serviceWorker?.getRegistration();
   if(g){const flip=new Promise(ok=>{navigator.serviceWorker.addEventListener('controllerchange',()=>ok(1),{once:true});setTimeout(ok,20000)});
-   await g.update();if(g.installing||g.waiting){try{sessionStorage.setItem('q',$('qText').value)}catch{}await flip;return location.reload()}}
+   await g.update();const old=await stale();if(old||g.installing||g.waiting){try{sessionStorage.setItem('q',$('qText').value)}catch{}if(!old)await flip;return location.reload()}}
   const s=$('net').dataset.s;toast(s==='ok'||s==='checking'||s==='saving'?'كل شي محدّث':'ما قدرت أحدّث البيانات. جرّب كمان مرة.')}
  catch(e){console.warn(e);toast('ما قدرت أحدّث. جرّب كمان مرة.')}finally{b.disabled=false}};
 try{const q=sessionStorage.getItem('q');if(q){$('qText').value=q;sessionStorage.removeItem('q');preview()}}catch{}
