@@ -47,6 +47,11 @@ const Sync=(()=>{
  const RC='receipts',at=id=>new URL('receipt/'+id,location.href).href,keepR=async(id,b)=>{try{await(await caches.open(RC)).put(at(id),new Response(b))}catch{}};
  const receipt={put:async(id,b64)=>{const parts=b64.match(/.{1,45000}/g);await ask({id,parts});await keepR(id,b64)},
   get:async id=>{let r;try{r=await(await(await caches.open(RC)).match(at(id)))?.text()}catch{}if(r)return r;r=(await ask({id})).image;await keepR(id,r);return r}};
+ /* النسخة الأصلية للدرايف: بتضل بالانتظار على الجهاز لحتى تطلع */
+ const WAIT='receipts-wait',b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(b)});let busy=false;
+ receipt.original=async(id,blob,info)=>{const c=await caches.open(WAIT);await c.put(at(id),new Response(blob,{headers:{'content-type':blob.type,'x-info':encodeURIComponent(JSON.stringify(info))}}));return receipt.flush()};
+ receipt.flush=async()=>{if(busy||!navigator.onLine||!get('pair'))return false;busy=true;try{const c=await caches.open(WAIT);let ok=true;for(const k of await c.keys()){const r=await c.match(k),b=await r.blob(),info=JSON.parse(decodeURIComponent(r.headers.get('x-info')));try{await ask({id:k.url.split('/').pop(),file:{...info,type:r.headers.get('content-type'),data:await b64(b)}}).then(d=>{if(!d.ok)throw Error('no drive yet')});await c.delete(k)}catch(e){console.warn(e);ok=false}}return ok}catch{return false}finally{busy=false}};
+ addEventListener('online',()=>receipt.flush());setTimeout(()=>receipt.flush(),8000);
  const pair=t=>{const m=String(t).match(PAIR);if(!m)return false;put('pair',{url:decodeURIComponent(m[1]),key:m[2]});sync();return true};
  addEventListener('online',sync);addEventListener('offline',()=>set('offline'));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
