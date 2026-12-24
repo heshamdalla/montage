@@ -96,6 +96,7 @@ section h2{position:sticky;top:calc(var(--t1,0px) + var(--t2,0px));z-index:2;bac
   <button class="stat" type="button" data-f="paid"><span>مدفوع</span><strong id="npaid">0</strong><small id="mpaid"></small></button>
  </section>
  <div class="bar">
+  <select id="rO" aria-label="الفترة"></select>
   <button id="report" class="go" type="button">تقرير</button>
   <button id="copy" type="button">انسخ كشف الحساب</button>
  </div></div>
@@ -177,7 +178,7 @@ section h2 .pp{font:600 14px inherit;font-family:inherit;min-height:32px;width:a
 @media(min-width:641px){#list .item .acts{justify-content:flex-end}#list .item.my .acts{justify-content:flex-start}}
 @media(max-width:640px){#tabs{font-size:14.5px!important}#tabs button{padding:4px 8px!important}#fix .stat{padding:4px 9px!important}#fix .stat strong{font-size:18px!important}#fix #mdue{font-size:16px!important}#fix .bar button{flex:1!important}.item .acts{gap:4px 8px!important}}
 .item.yel{--te:light-dark(#e6c22e,#cfc044)!important}.item.ora{--te:light-dark(#f08a35,#e07f35)!important}.item.red{--te:light-dark(#db5a70,#dd4f6c)!important}
-</style>
+#rO{width:auto;min-height:34px;max-width:150px;padding:2px 12px;border:0;border-radius:99px;font:600 14px inherit;font-family:inherit;background:light-dark(#e9ebee,#34373c);color:var(--ink)}#rO.on{background:light-dark(#d5e8f8,#24425b);color:light-dark(#0f4f86,#b9dcf8)}@media(max-width:640px){#rO{flex:1.5!important;max-width:none;min-width:0;font-size:13.5px;padding:2px 8px}#fix .bar button{padding:0 6px!important}#fix #copy{font-size:13px;flex:1.35!important;white-space:nowrap}}</style>
 <dialog id="dlgR" aria-labelledby="rH"><div id="rBox">
  <h2 id="rH" tabindex="-1"></h2><p id="rSum"></p><div id="rTot"></div>
  <div class="rbar">
@@ -398,19 +399,20 @@ function render(){
  const open=id=>prs.filter(p=>(id==='all'||has(p,id))&&(mine1()?['check','due'].includes(grp(p)):!p.paid&&!(shoot()&&p.event>today()))).length,badge=n=>n?`<b>${n}</b>`:'';
  $('chips').innerHTML=[{id:'all',name:'الكل'},...sorted()].map(e=>`<button class="chip" type="button" data-e="${esc(e.id)}" aria-pressed="${sel===e.id}"><bdi>${esc(e.name)}</bdi>${badge(open(e.id))}</button>${sel===e.id&&e.id!=='all'?`<button class="chip ren" type="button" data-ren aria-label="${M.ren}" title="${M.ren}">${PEN}</button>`:''}`).join('')+'<button class="chip add" type="button" data-new>'+M.plus+'</button>';
  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.m===mode);
- $('chips').setAttribute('aria-label',M.all);$('qText').placeholder=M.ph;$('qGo').textContent=M.add;for(const k of['out','due','paid'])$('stats').querySelector(`[data-f=${k}] span`).textContent=k==='due'&&mine1()?'بانتظار الدفع':k==='paid'&&mine1()?'خالص'+(paidPer?' · '+perName(paidPer):''):M.lab[k];$('stats').classList.toggle('debt',debt());$('lTot').textContent=mine1()?'باقي عند الزباين':'المجموع';
+ $('chips').setAttribute('aria-label',M.all);$('qText').placeholder=M.ph;$('qGo').textContent=M.add;for(const k of['out','due','paid'])$('stats').querySelector(`[data-f=${k}] span`).textContent=k==='due'&&mine1()?'بانتظار الدفع':k==='paid'&&mine1()?'خالص'+(paidPer&&!per?' · '+perName(paidPer):''):M.lab[k];$('stats').classList.toggle('debt',debt());$('lTot').textContent=mine1()?'باقي عند الزباين':'المجموع';
  const keep=$('qEd').value;$('qEd').innerHTML=pick()+opts();
  $('qEd').value=sel!=='all'?sel:eds.some(e=>e.id===keep)?keep:eds.length===1?eds[0].id:'';
- for(const k of['out','due','paid']){const a=mine().filter(p=>grp(p)===k&&(k!=='paid'||!mine1()||perIn(p,paidPer))),s=a.reduce((t,p)=>t+(+p.amount||0),0);
+ $('rO').innerHTML=perOpts(mine(),per);$('rO').classList.toggle('on',!!per);
+ for(const k of['out','due','paid']){const a=mine().filter(p=>inPer(p)&&grp(p)===k&&(k!=='paid'||paidOk(p))),s=a.reduce((t,p)=>t+(+p.amount||0),0);
   $('n'+k).textContent=a.length;const miss=a.filter(p=>p.amount==null).length;const t=hid()?[a.length?DOTS:'']:tot(a);if(k==='due'){$('mdue').innerHTML=(t.length?t:[cash(0,simple()?'دينار':'دولار')]).map(esc).join('<br>');$('mdue').classList.toggle('many',t.length>1)}else $('m'+k).textContent=t.join(' + ');if(k==='due'){const f=mine1()&&!hush&&a.some(p=>fees(p));$('xdue').textContent=[f&&'صافي إلك: '+cash(a.reduce((t,p)=>t+net(p),0),'دينار'),miss&&miss+' بلا مبلغ'].filter(Boolean).join(' · ')}$('stats').querySelector(`[data-f=${k}]`).setAttribute('aria-pressed',filt===k)}
  for(const[k,id]of[['client','clients'],['venue','venues']])$(id).innerHTML=[...new Set(prs.map(p=>p[k]).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');
  if(!gotE||!gotP)return $('list').innerHTML=`<p class="empty">${esc(fail||'عم يحمّل…')}</p>`;
  if(noting)return;
  const w=words($('find').value);seek=w.length>0;
- const rows=(seek?prs.filter(p=>w.every(x=>hit(p,x))):mine().filter(p=>(!filt||grp(p)===filt)&&(!mine1()||st(p)!=='paid'||perIn(p,paidPer))))
+ const rows=(seek?prs.filter(p=>w.every(x=>hit(p,x))):mine().filter(p=>(!filt||grp(p)===filt)&&inPer(p)&&(st(p)!=='paid'||paidOk(p))))
   .sort(order);
- $('list').innerHTML=(seek&&rows.length?`<p class="found">لقيت ${rows.length} عند ${M.all}</p>`:'')+(M.states.map(k=>{const a=rows.filter(p=>st(p)===k);const o=seek||filt||!folded(k),pp=k==='paid'&&mine1()&&!seek;return a.length||pp&&paidPer&&(!filt||filt==='paid')&&mine().some(p=>st(p)==='paid')?`<section><h2><button type="button" class="fold" data-fold="${k}" aria-expanded="${!!o}">${M.lab[k]} <small>${a.length}</small></button>${pp?`<select class="pp" aria-label="خالص لأي فترة">${perOpts(mine().filter(p=>st(p)==='paid'),paidPer)}</select>`:''}</h2>${o?a.map(row).join('')||'<p class="empty">ما في شي خالص بهالفترة.</p>':''}</section>`:''}).join('')
-  ||`<p class="empty">${seek?'ما لقيت شي هيك. جرّب جزء من الاسم أو التاريخ بس.':mine().length?'ما في شي مطابق. غيّر البحث أو الحالة.':eds.length?`ما في ${M.items} بعد. ${debt()?'اكبس «ضيف دفعة» فوق.':'الصق أول اسم فوق.'}`:`أول شي ضيف اسم ${M.who} من «${M.plus}» فوق.`}</p>`);
+ $('list').innerHTML=(seek&&rows.length?`<p class="found">لقيت ${rows.length} عند ${M.all}</p>`:'')+(M.states.map(k=>{const a=rows.filter(p=>st(p)===k);const o=seek||filt||!folded(k),pp=k==='paid'&&mine1()&&!seek&&!per;return a.length||pp&&paidPer&&(!filt||filt==='paid')&&mine().some(p=>st(p)==='paid')?`<section><h2><button type="button" class="fold" data-fold="${k}" aria-expanded="${!!o}">${M.lab[k]} <small>${a.length}</small></button>${pp?`<select class="pp" aria-label="خالص لأي فترة">${perOpts(mine().filter(p=>st(p)==='paid'),paidPer)}</select>`:''}</h2>${o?a.map(row).join('')||'<p class="empty">ما في شي خالص بهالفترة.</p>':''}</section>`:''}).join('')
+  ||`<p class="empty">${seek?'ما لقيت شي هيك. جرّب جزء من الاسم أو التاريخ بس.':per?`ما في شي بهالفترة: ${perName(per)}. غيّر الفلتر فوق.`:mine().length?'ما في شي مطابق. غيّر البحث أو الحالة.':eds.length?`ما في ${M.items} بعد. ${debt()?'اكبس «ضيف دفعة» فوق.':'الصق أول اسم فوق.'}`:`أول شي ضيف اسم ${M.who} من «${M.plus}» فوق.`}</p>`);
 }
 function toast(msg,undo){clearTimeout(tt);$('tMsg').textContent=msg;undoFn=undo||null;$('undo').hidden=!undo;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,7000)}
 const strip=({id,...d})=>d;
@@ -475,14 +477,14 @@ const addAll=event=>{const who=$('wSel').value,l=debt()?[$('qText').value.replac
  if(!who&&!mine1()){$('wMsg').textContent=`اختار ${M.who} أول.`;$('wMsg').hidden=false;return $('wSel').focus()}
  $('dlgW').close();$('qEd').value=sel==='all'&&(mine1()||eds.length>1)?'':who;if(!l.length||!ready())return;
  const now=Date.now(),add=l.map((t,i)=>({id:uid()+i,...(one?w:parse(t)),name:one?typed||nm(w):t.trim(),editorId:who,sent:today(),createdAt:now+i,amount:amt===''?null:+amt,currency:kd()||amt===''?'':$('wPay').dataset.cur,delivered:false,deliveredDate:null,paid:false,paidDate:null,notes:'',...(debt()?{event:$('wDate').value||today(),level:$('wSide').value}:mine1()?{event:$('wDate').value||today(),time:$('wTime').value,fee:who&&$('wFee').value!==''?+$('wFee').value:null,editor2:$('wSel2').value===who?'':$('wSel2').value,fee2:$('wSel2').value&&$('wSel2').value!==who&&$('wFee2').value!==''?+$('wFee2').value:null,got:$('wGot').value!==''?+$('wGot').value:null}:{})})).map(p=>shoot()&&p.event>today()?{...p,level:'جاي'}:p).map((p,i)=>event&&p.event?{...p,sent:p.event,createdAt:+new Date(p.event+'T00:00:00')+i}:p);
- $('qText').value='';preview();filt='';$('find').value='';put(add);
+ $('qText').value='';preview();filt=per='';$('find').value='';put(add);
  toast(add.length>1?`انضافوا ${add.length} ${M.items} لـ ${edName(add[0].editorId)}`:`${mine1()?'انضاف الأوردر':`انضاف ${M.item} لـ ${edName(add[0].editorId)}`}`,()=>drop(add))};
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('new'in b.dataset)return openE(null);if('ren'in b.dataset)return openE(eds.find(x=>x.id===sel));sel=b.dataset.e;mem(M.sel,sel);if(sel==='all')$('qEd').value='';render();toTop()};
 /* التنقل بين المونتاج والتصوير */
 $('tabs').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(!m||m===mode)return;
  store[mode]={eds,prs};for(const x in MODES)if(MODES[x].e===M.e)store[x].eds=eds;mode=m;M=MODES[m];({eds,prs}=store[m]);mem('mode',m);
  sel=mem(M.sel)||'all';if(sel!=='all'&&!eds.some(x=>x.id===sel))sel='all';
- filt='';$('find').value='';$('qText').value='';$('qEd').value='';preview();shown.clear();chosen.clear();$('toast').hidden=true;undoFn=null;render();toTop()};
+ filt=per='';$('find').value='';$('qText').value='';$('qEd').value='';preview();shown.clear();chosen.clear();$('toast').hidden=true;undoFn=null;render();toTop()};
 /* اسم البرنامج: بيجي مع الربط، وبينحط على النافذة وعلى البرنامج المثبّت من جوّا الجهاز بس */
 Sync.title(async t=>{document.title=t||'حسابات';if(!t)return;let m=document.querySelector('meta[name=apple-mobile-web-app-title]');if(!m){m=document.createElement('meta');m.name='apple-mobile-web-app-title';document.head.append(m)}m.content=t;
  try{const u=new URL('manifest.webmanifest',location.href).href,j=await(await fetch(u+'?base')).json();if(j.name!==t){j.name=t;j.short_name=t.split('|')[0].trim()}await(await caches.open('brand')).put(u,new Response(JSON.stringify(j),{headers:{'content-type':'application/manifest+json'}}))}catch(e){console.warn(e)}});
@@ -531,9 +533,9 @@ function editNote(b,p){const a=document.createElement('textarea');a.value=p.note
  a.onblur=()=>done(true);
  a.onkeydown=e=>{if(e.key==='Escape')done(false);else if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();done(true)}}}
 $('undo').onclick=()=>{$('toast').hidden=true;undoFn?.()};
-$('copy').onclick=async()=>{if(hid()&&locked())return;const a=mine().filter(p=>grp(p)==='due').sort((x,y)=>added(x)-added(y));
- if(!a.length)return toast('ما في شي '+(debt()?'لازم ادفعه':'بانتظار الدفع')+(sel==='all'?'':' لـ '+edName(sel))+'. للقائمة الكاملة اكبس تقرير.');
- const sum=tot(a),txt=['كشف حساب '+(sel==='all'?M.bill:edName(sel))+' '+fmt(today()),...a.map((p,i)=>`${i+1}. ${[p.client,p.venue,fmt(p.event),p.amount&&cash(p.amount,ccy(p)),sel==='all'&&whos(p)].filter(Boolean).join(' - ')}`),'العدد: '+a.length,sum.length&&'المجموع: '+sum.join(' + ')].filter(Boolean).join('\n');
+$('copy').onclick=async()=>{if(hid()&&locked())return;const a=mine().filter(p=>inPer(p)&&grp(p)==='due').sort((x,y)=>added(x)-added(y));
+ if(!a.length)return toast('ما في شي '+(debt()?'لازم ادفعه':'بانتظار الدفع')+(sel==='all'?'':' لـ '+edName(sel))+(per?' بهالفترة':'')+'. للقائمة الكاملة اكبس تقرير.');
+ const sum=tot(a),txt=['كشف حساب '+(sel==='all'?M.bill:edName(sel))+(per?' - '+perName(per):'')+' '+fmt(today()),...a.map((p,i)=>`${i+1}. ${[p.client,p.venue,fmt(p.event),p.amount&&cash(p.amount,ccy(p)),sel==='all'&&whos(p)].filter(Boolean).join(' - ')}`),'العدد: '+a.length,sum.length&&'المجموع: '+sum.join(' + ')].filter(Boolean).join('\n');
  try{await navigator.clipboard.writeText(txt);toast('انتسخ الكشف. الصقه بالواتساب.')}catch{toast('المتصفح ما سمح بالنسخ.')}};
 
 
@@ -543,7 +545,7 @@ const nm=p=>[p.client,p.venue].filter(Boolean).join(' - ');
 /* فترة التقرير: حسب تاريخ الأوردر. '' كل الأوقات، أو 2026-12، أو m3 */
 let per='',paidPer=mem('paidPer')||'';const when=p=>p.event||p.sent||'',ago=n=>{const[y,m,d]=today().split('-').map(Number),t=new Date(y,m-1-n,1);return iso(t.getFullYear(),t.getMonth()+1,Math.min(d,new Date(t.getFullYear(),t.getMonth()+1,0).getDate()))},
  PER={m1:'آخر شهر',m2:'آخر شهرين',m3:'آخر 3 شهور',m6:'آخر 6 شهور',m12:'آخر سنة'},perName=q=>PER[q]||(q?'شهر '+ +q.slice(5)+'-'+q.slice(0,4):''),
- perIn=(p,q)=>!q||(PER[q]?when(p)>=ago(+q.slice(1))&&when(p)<=today():when(p).startsWith(q+'-')),inPer=p=>perIn(p,per);
+ perIn=(p,q)=>!q||(PER[q]?when(p)>=ago(+q.slice(1))&&when(p)<=today():when(p).startsWith(q+'-')),inPer=p=>perIn(p,per),paidOk=p=>!!per||!mine1()||perIn(p,paidPer);
 const perOpts=(l,q)=>{const m=[...new Set([today(),...l.map(when)].filter(Boolean).map(x=>x.slice(0,7)).concat(/^\d/.test(q)?q:[]))].sort().reverse(),o=(k,v)=>`<option value="${k}"${k===q?' selected':''}>${v}</option>`;
  return o('','كل الأوقات')+Object.entries(PER).map(x=>o(...x)).join('')+m.map(x=>o(x,`شهر ${+x.slice(5)} - ${x.slice(0,4)}`)).join('')};
 const fillPer=()=>{$('rP').innerHTML=perOpts(mine(),per)};
@@ -781,8 +783,8 @@ $('formI').onsubmit=async e=>{e.preventDefault();const bad=t=>{$('iMsg').textCon
  const olds=iv.map(q=>prs.find(p=>p.id===q.id)).filter(Boolean),news=olds.map(p=>{const r=d.rows.find(r=>r.id===p.id);return{...p,invoice:d.no,amount:r.price,photos:r.photos||null,videos:r.only?0:r.videos,handed:true,handedDate:p.handedDate||today()}});
  chosen.clear();$('dlgI').close();put(news);toast('تم تخريج الفاتورة '+d.no,()=>put(olds))};
 const say=t=>{$('rMsg').textContent=t;$('rMsg').hidden=false};
-$('report').onclick=()=>{if(!ready()||hid()&&locked())return;$('rF').innerHTML=`<option value="">كل ${M.the}</option>`+M.states.map(k=>`<option value="${k}">${M.lab[k]}</option>`).join('');$('rF').value=mine1()&&filt==='due'?'':filt;per='';fillPer();drawR();for(const w of[400,600,700])document.fonts?.load(`${w} 24px "IBM Plex Sans Arabic"`,'تقرير A').catch(()=>{});$('dlgR').showModal();$('rH').focus()};
-$('rF').onchange=drawR;$('rP').onchange=()=>{per=$('rP').value;drawR()};
+$('report').onclick=()=>{if(!ready()||hid()&&locked())return;$('rF').innerHTML=`<option value="">كل ${M.the}</option>`+M.states.map(k=>`<option value="${k}">${M.lab[k]}</option>`).join('');$('rF').value=mine1()&&filt==='due'?'':filt;fillPer();drawR();for(const w of[400,600,700])document.fonts?.load(`${w} 24px "IBM Plex Sans Arabic"`,'تقرير A').catch(()=>{});$('dlgR').showModal();$('rH').focus()};
+$('rF').onchange=drawR;$('rP').onchange=()=>{per=$('rP').value;drawR();render()};$('rO').onchange=()=>{per=$('rO').value;render();toTop()};
 $('rPdf').onclick=async()=>{const R=rep();if(!R.a.length)return say('ما في شي بهالفترة أو بهالحالة.');
  try{await dl.save({filename:`${R.title} ${R.date.replaceAll('/','-')}.pdf`,data:pdf(pages(R))});say('انحفظ التقرير.')}catch(e){if(e?.code!=='declined')say('ما انحفظ الملف. جرّب من المتصفح أو انسخ النص.')}};
 $('rCopy').onclick=async()=>{const R=rep(),m=(p,k)=>(p[k]?'✅':'❌')+(p[k]&&fmt(p[k+'Date'])?' '+fmt(p[k+'Date']):'');
@@ -827,7 +829,7 @@ $('formL').onsubmit=e=>{e.preventDefault();if(Sync.pair($('lUrl').value)){$('lUr
 let prompt0;addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt0=e;$('install').hidden=false});
 $('install').onclick=()=>{prompt0?.prompt();$('install').hidden=true};
 /* النافذة المفتوحة على نسخة قديمة بتجدّد حالها لما تكون فاضي */
-const APP='montage-37',stale=async()=>{try{const k=(await caches.keys()).filter(x=>/^montage-\d+$/.test(x)).map(x=>+x.slice(8));return k.length>0&&Math.max(...k)>+APP.slice(8)&&!!(await(await caches.open('montage-'+Math.max(...k))).match('index.html'))&&navigator.serviceWorker?.controller?.state==='activated'}catch{return false}};
+const APP='montage-38',stale=async()=>{try{const k=(await caches.keys()).filter(x=>/^montage-\d+$/.test(x)).map(x=>+x.slice(8));return k.length>0&&Math.max(...k)>+APP.slice(8)&&!!(await(await caches.open('montage-'+Math.max(...k))).match('index.html'))&&navigator.serviceWorker?.controller?.state==='activated'}catch{return false}};
 const renew=async()=>{if(!document.querySelector('dialog[open],.item textarea')&&!$('qText').value&&await stale())location.reload()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renew()});addEventListener('focus',renew);setInterval(renew,60000);
 $('fresh').onclick=async()=>{const b=$('fresh');if(!navigator.onLine)return toast('ما في إنترنت. تغييراتك محفوظة على الجهاز.');
