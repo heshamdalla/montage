@@ -37,7 +37,7 @@ const Sync=(()=>{
     const d=await r.json();
     if(d.error==='key')return set('badkey');
     if(d.error||!Array.isArray(d.projects)||!Array.isArray(d.editors))return set('error');
-    {const{title,...x}=d;put('data',apply(apply(full(x),rest),get('queue',{})))}put('flight',rest);put('seen',true);if(d.title&&d.title!==get('title')){put('title',d.title);onTitle(d.title)}emit();
+    {const{title,clients,...x}=d;if(Array.isArray(clients))put('clients',clients);put('data',apply(apply(full(x),rest),get('queue',{})))}put('flight',rest);put('seen',true);if(d.title&&d.title!==get('title')){put('title',d.title);onTitle(d.title)}emit();
     set(pending()?'saving':'ok');if(pending())again=true;
    }catch(e){console.warn(e);set(navigator.onLine?'error':'offline')}finally{clearTimeout(t)}
   }
@@ -58,7 +58,7 @@ const Sync=(()=>{
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
  addEventListener('storage',e=>{if(e.key===K+'data')emit()});
  setInterval(()=>{if(!document.hidden)sync()},60000);
- return{receipt,title:f=>{onTitle=f;f(get('title',''))},db,sync,pair,paired:()=>!!get('pair'),watch:f=>{onState=f;f(state,pending())}};
+ return{receipt,clients:()=>get('clients',[]),title:f=>{onTitle=f;f(get('title',''))},db,sync,pair,paired:()=>!!get('pair'),watch:f=>{onState=f;f(state,pending())}};
 })();
 if(location.hash.includes('pair=')){const ok=Sync.pair(location.hash);history.replaceState(null,'',location.pathname);if(!ok)console.warn('bad pair link')}
 navigator.storage?.persist?.().catch(()=>{});
