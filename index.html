@@ -83,7 +83,7 @@ header{position:sticky;top:0;z-index:4;padding:14px 0 12px!important}header .chi
 #fix{position:sticky;top:var(--t1,0px);z-index:3;background:var(--bg);margin:0 -16px;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:stretch;border-bottom:1px solid var(--line)}#fix .stats{margin:0}#fix .bar{margin:0;display:flex;flex-direction:column;gap:8px}#fix .bar button{flex:1;min-height:40px}#fix .stat{padding:8px 14px}#fix .stat strong{font-size:26px}#fix .stat strong.many{font-size:19px}
 section h2{position:sticky;top:calc(var(--t1,0px) + var(--t2,0px));z-index:2;background:var(--bg);margin:0 -16px!important;padding:8px 16px}section+section{margin-top:18px}.fold{background:none;padding:0 4px;font:inherit;color:inherit;display:inline-flex;align-items:center;gap:8px;min-height:40px}.fold::before{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-2px,-2px)}.fold[aria-expanded=false]::before{transform:rotate(135deg) translate(-2px,-2px)}.fold small{font-weight:400}html{scroll-padding-top:calc(var(--t1,0px) + var(--t2,0px) + 60px)}
 @media(max-width:640px){header{top:var(--t0,0px)}header .top{flex-direction:column-reverse;align-items:stretch;flex-wrap:nowrap;gap:8px}#tabs,header .chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;width:auto!important}#tabs::-webkit-scrollbar,header .chips::-webkit-scrollbar{display:none}#tabs button,header .chip{flex:none!important;white-space:nowrap}header .chips{margin-top:8px}#fix{grid-template-columns:minmax(0,1fr);padding-block:8px}#fix .stats,#fix .stats.two{grid-template-columns:1fr 1.9fr .9fr;gap:6px}#fix .stats .stat{grid-column:auto!important;order:0!important;padding:6px 8px}#fix .stat span,#fix .stat small{font-size:12px;line-height:1.3}#fix .stat strong{font-size:20px}#fix .stat strong.many{font-size:15px}#fix .stat.due{gap:0 8px}#fix #mdue{font-size:17px;line-height:1.4;white-space:nowrap}#fix #mdue.many{font-size:14px}#fix .stat.due i+i{padding-inline-start:8px}#fix .bar{flex-direction:row}#fix .bar button{min-height:36px}}
-#dlgV h2{font-size:22px}#vWho{color:var(--mute)}#vImg{width:100%;max-height:36vh;object-fit:contain;border-radius:10px;background:var(--card)}#vFor{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0}#vFor legend{padding:0 6px;font-weight:600}#vFor label,#vPaidL{display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px;color:var(--ink)}#vFor input,#vPaidL input{width:22px;height:22px;min-height:22px;flex:none;margin:0;accent-color:var(--pink)}#vFor label b{margin-inline-start:auto;font-weight:600;white-space:nowrap}#vFor p{margin:6px 0 2px;font-weight:600}#vMsg{color:var(--due);font-weight:600}
+#dlgV h2{font-size:22px}#vWho{color:var(--mute)}#vImg{width:100%;max-height:26vh;object-fit:contain;border-radius:10px;background:var(--card)}#vRead{font-size:15px;color:var(--ok);font-weight:600}#vRead.bad{color:light-dark(#8a5300,#f3c27a)}#vFor{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0}#vFor legend{padding:0 6px;font-weight:600}#vFor label,#vPaidL{display:flex;gap:10px;align-items:center;min-height:44px;font-size:16px;color:var(--ink)}#vFor input,#vPaidL input{width:22px;height:22px;min-height:22px;flex:none;margin:0;accent-color:var(--pink)}#vFor label b{margin-inline-start:auto;font-weight:600;white-space:nowrap}#vFor p{margin:6px 0 2px;font-weight:600}#vMsg{color:var(--due);font-weight:600}
 #toast{z-index:6;position:fixed;inset-inline:16px;bottom:16px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--sea);color:#fff;border:1px solid var(--sky);border-radius:12px;padding:6px 8px 6px 16px;padding-inline:16px 8px;display:flex;gap:12px;align-items:center}
 #toast button{background:none;color:var(--sky);font-weight:600}
 </style>
@@ -192,6 +192,8 @@ dialog label{display:block;font-size:14px;color:var(--mute)}dialog label>:not(sp
  <button class="pick" type="button" id="vPick"></button>
  <img class="full" id="vImg" alt="صورة وصل الدفع" hidden>
  <fieldset class="full" id="vFor"></fieldset>
+ <label id="vDL">تاريخ الدفع<input type="date" id="vD"></label><label id="vTL">الساعة<input type="time" id="vT"></label>
+ <p class="full" id="vRead" role="status" hidden></p>
  <label class="full chk" id="vPaidL"><input type="checkbox" id="vPaid" checked><span>حطهم «تم الدفع»</span></label>
  <p class="full" id="vMsg" role="status" hidden></p>
  <div class="end"><button class="go" type="submit" id="vGo">احفظ الوصل</button><button type="button" id="vNo" hidden>تم الدفع، بلا وصل</button><button type="button" id="vDown" hidden>نزّل الصورة</button><button type="button" data-x>إغلاق</button><button class="del" type="button" id="vOff" hidden>شيل الوصل</button></div>
@@ -531,36 +533,67 @@ function inMode(m,f){const k=[mode,M,eds,prs,sel,$('rF').innerHTML,$('rF').value
 const tell=t=>{$('xMsg').textContent=t};let back=null;
 const paint=()=>document.querySelector('meta[name=theme-color]').content=document.documentElement.dataset.theme==='light'?'#fafbfc':'#18191b';paint();
 $('theme').onclick=()=>{const d=document.documentElement.dataset;d.theme=d.theme==='light'?'dark':'light';mem('theme',d.theme);paint()};
+/* تاريخ الدفع وساعته من كلام الوصل. اليوم قبل الشهر، والوقت الأقرب للتاريخ مشان ما ياخد ساعة الموبايل يلي فوق */
+const MON='jan feb mar apr may jun jul aug sep oct nov dec'.split(' '),MONA=[['يناير','كانون الثاني'],['فبراير','شباط'],['مارس','آذار'],['أبريل','ابريل','نيسان'],['مايو','أيار'],['يونيو','حزيران'],['يوليو','تموز'],['أغسطس','اغسطس','آب'],['سبتمبر','أيلول'],['أكتوبر','اكتوبر','تشرين الأول'],['نوفمبر','تشرين الثاني'],['ديسمبر','كانون الأول']];
+function whenPaid(text){
+ const s=String(text).replace(/[\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g,'').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/\u00a0/g,' '),ds=[],ts=[];
+ const add=(y,m,d,i,n)=>{y=+y<100?2000+ +y:+y;m=+m;d=+d;if(m>12&&d<=12)[m,d]=[d,m];const t=new Date(y,m-1,d);if(t.getMonth()!==m-1||t.getDate()!==d)return;const v=iso(y,m,d);if(v>today()||y<+today().slice(0,4)-3)return;ds.push({v,i,e:i+n})};
+ for(const m of s.matchAll(/(?<!\d)(20\d\d)\s?[-\/.]\s?(\d{1,2})\s?[-\/.]\s?(\d{1,2})(?!\d)/g))add(m[1],m[2],m[3],m.index,m[0].length);
+ for(const m of s.matchAll(/(?<![\d\/.-])(\d{1,2})\s?[-\/.]\s?(\d{1,2})\s?[-\/.]\s?(20\d\d|\d\d)(?![\d\/])/g))add(m[3],m[2],m[1],m.index,m[0].length);
+ const en='(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*',mi=x=>MON.indexOf(x.toLowerCase())+1;
+ for(const m of s.matchAll(RegExp('(?<!\\d)(\\d{1,2})(?:st|nd|rd|th)?[\\s,.-]*'+en+'[\\s,.-]*(20\\d\\d|\\d\\d)(?![\\d:])','gi')))add(m[3],mi(m[2]),m[1],m.index,m[0].length);
+ for(const m of s.matchAll(RegExp(en+'[\\s.]*(\\d{1,2})(?:st|nd|rd|th)?[\\s,]+(20\\d\\d)','gi')))add(m[3],mi(m[1]),m[2],m.index,m[0].length);
+ MONA.forEach((l,k)=>{for(const m of s.matchAll(RegExp('(\\d{1,2})[\\s,،-]*(?:'+l.join('|')+')[\\s,،-]*(20\\d\\d)','g')))add(m[2],k+1,m[1],m.index,m[0].length)});
+ for(const m of s.matchAll(/(?<![\d:.])(\d{1,2}):([0-5]\d)(?::[0-5]\d)?(?![\d:])\s*(am|pm|a\.m\.?|p\.m\.?|ص|م(?![\u0600-\u06ff])|صباح\S*|مساء\S*)?/gi)){let h=+m[1];const a=(m[3]||'').toLowerCase();if(h>23)continue;if(/^(p|م)/.test(a)&&h<12)h+=12;if(/^(a|ص)/.test(a)&&h===12)h=0;ts.push({v:String(h).padStart(2,'0')+':'+m[2],i:m.index,a:!!a})}
+ if(!ds.length)return null;let best=null;
+ for(const d of ds)for(const t of[...ts,null]){const g=t?(t.i>=d.e?t.i-d.e:d.i-t.i+6):400,c=t&&g>160?390:g;if(!best||c<best.c)best={c,date:d.v,time:t&&g<=160?t.v:''}}
+ return best}
+/* وقت إنشاء الصورة: من اسمها، أو من البيانات يلي جواتها، أو من تاريخ الملف */
+async function madeAt(f){const ok=(d,t)=>{const x=new Date(d+'T'+t);return isNaN(x)||x>Date.now()+6e4?null:{date:d,time:t}};let m=f.name.match(/(20\d\d)[-_.]?(\d\d)[-_.]?(\d\d)[^\d]{1,6}(\d{1,2})[.:_-]?(\d\d)[.:_-]?(\d\d)?\s*(am|pm)?/i),r;
+ if(m){let h=+m[4];const a=(m[7]||'').toLowerCase();if(a==='pm'&&h<12)h+=12;if(a==='am'&&h===12)h=0;r=h<24&&ok(`${m[1]}-${m[2]}-${m[3]}`,String(h).padStart(2,'0')+':'+m[5]);if(r)return r}
+ try{const s=new TextDecoder('latin1').decode(await f.slice(0,262144).arrayBuffer());m=s.match(/(20\d\d):(\d\d):(\d\d) (\d\d):(\d\d):\d\d/);if(m&&(r=ok(`${m[1]}-${m[2]}-${m[3]}`,m[4]+':'+m[5])))return r}catch{}
+ const d=new Date(f.lastModified);return Date.now()-d<12e4?null:{date:dayOf(+d),time:d.toTimeString().slice(0,5)}}
 /* وصل الدفع: صورة وحدة ممكن تكون عن كم أوردر لنفس الشخص */
-let vRaw=null,vPay=false,vFor=null,vData='',vList=[];
+let vWhen=null,vRaw=null,vPay=false,vFor=null,vData='',vList=[];
 const vSay=(t='')=>{$('vMsg').textContent=t;$('vMsg').hidden=!t};
 const vPicked=()=>vList.filter(p=>$('vFor').querySelector(`[value="${CSS.escape(p.id)}"]`)?.checked);
-function vSum(){const a=vPicked(),s=$('vFor').querySelector('p');if(s)s.textContent=a.length?'المجموع: '+(tot(a).join(' + ')||'بلا مبلغ'):'اختار أوردر واحد على الأقل';$('vPaidL').hidden=vPay||!a.some(p=>!p.paid);$('vNo').hidden=!vPay;$('vNo').disabled=!a.length;$('vGo').disabled=!a.length;$('vGo').textContent=vData?'احفظ الوصل':'ارفق الوصل'}
+function vSum(){const a=vPicked(),s=$('vFor').querySelector('p');if(s)s.textContent=a.length?'المجموع: '+(tot(a).join(' + ')||'بلا مبلغ'):'اختار أوردر واحد على الأقل';for(const k of['vDL','vTL'])$(k).hidden=!vData;$('vPaidL').hidden=vPay||!a.some(p=>!p.paid);$('vNo').hidden=!vPay;$('vNo').disabled=!a.length;$('vGo').disabled=!a.length;$('vGo').textContent=vData?'احفظ الوصل':'ارفق الوصل'}
 function vDraw(view){const p=vFor;$('vWho').textContent=edName(p.editorId);
  $('vImg').hidden=!vData;if(vData)$('vImg').src='data:image/jpeg;base64,'+vData;
  $('vPick').innerHTML=vData||view?'غيّر الصورة':'اختار صورة الوصل<small>أو الصق السكرين شوت هون</small>';
  vList=view?prs.filter(x=>x.receipt===p.receipt):prs.filter(x=>x.id===p.id||x.editorId===p.editorId&&(!x.paid&&!x.receipt&&!(shoot()&&(x.event>today()||wait(x)))||p.receipt&&x.receipt===p.receipt)).sort((a,b)=>added(b)-added(a));
  $('vFor').innerHTML=`<legend>${view?'هالوصل عن':'هالتحويل عن شو؟'}</legend>`+vList.map(x=>{const n=`<span><bdi>${esc(nm(x))}</bdi> <span dir="ltr">${esc((fmt(x.event)||'').replaceAll('/','-'))}</span></span><b>${x.amount==null?'بلا مبلغ':esc(cash(x.amount,ccy(x)))}</b>`;return view?`<label>${n}</label>`:`<label><input type="checkbox" value="${esc(x.id)}"${x.id===p.id||p.receipt&&x.receipt===p.receipt?' checked':''}>${n}</label>`}).join('')+(view?'':'<p></p>');
- $('vGo').hidden=view;if(view)$('vNo').hidden=true;$('vH').textContent=vPay&&!view?'تم الدفع':'وصل الدفع';$('vOff').hidden=!view;$('vDown').hidden=!view||!vData;$('vPaidL').hidden=true;if(!view)vSum()}
-async function openV(p,pay){vRaw=null;vFor=p;vPay=!!pay;vData='';vSay();$('vPaid').checked=true;$('vFile').value='';vDraw(!!p.receipt&&!pay);$('dlgV').showModal();
+ $('vGo').hidden=view;if(view)$('vNo').hidden=true;$('vH').textContent=vPay&&!view?'تم الدفع':'وصل الدفع';$('vOff').hidden=!view;$('vDown').hidden=!view||!vData;$('vPaidL').hidden=true;if(view)$('vDL').hidden=$('vTL').hidden=$('vRead').hidden=true;if(!view)vSum()}
+async function openV(p,pay){vRaw=vWhen=null;$('vRead').hidden=true;$('vD').value=$('vT').value='';vFor=p;vPay=!!pay;vData='';vSay();$('vPaid').checked=true;$('vFile').value='';vDraw(!!p.receipt&&!pay);$('dlgV').showModal();
  if(p.receipt&&!pay){vSay('عم يفتح الصورة…');try{const d=await Sync.receipt.get(p.receipt);if(vFor!==p||$('vGo').hidden===false)return;vData=d;vSay();vDraw(true)}catch(e){if(vFor===p)vSay(navigator.onLine?'ما قدرت افتح الصورة. جرّب مرة تانية.':'الصورة بدها إنترنت أول مرة.')}}}
 /* بتتصغّر الصورة لحتى توسع بالشيت، وبيضل الكلام مقروء */
 async function vTake(f){if(!f)return;vSay('عم يجهّز الصورة…');
  try{const u=URL.createObjectURL(f),im=new Image();im.src=u;await im.decode();let out='';
   for(const[max,q]of[[1700,.85],[1500,.78],[1300,.7],[1100,.62],[900,.55],[700,.5]]){const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q).split(',')[1];if(out.length<=340000)break}
-  URL.revokeObjectURL(u);if(out.length>355000)throw 0;const keep=new Set(vPicked().map(p=>p.id));vData=out;vRaw=f;vSay();vDraw(false);for(const c of $('vFor').querySelectorAll('input'))if(keep.has(c.value))c.checked=true;vSum()}
+  URL.revokeObjectURL(u);if(out.length>355000)throw 0;const keep=new Set(vPicked().map(p=>p.id));vData=out;vRaw=f;vSay();vDraw(false);for(const c of $('vFor').querySelectorAll('input'))if(keep.has(c.value))c.checked=true;vSum();vScan(out)}
  catch{vSay('ما قدرت اقرا هالصورة. جرّب سكرين شوت أو صورة JPG.')}}
+/* بيقرا التاريخ والساعة من الصورة. إذا ما لقاهم بيحط هلا، وبيقلك لتتأكد */
+async function vScan(data){const now=new Date(),sayR=(t,bad)=>{$('vRead').hidden=false;$('vRead').textContent=t;$('vRead').classList.toggle('bad',!!bad)};$('vD').value=today();$('vT').value=now.toTimeString().slice(0,5);vWhen='now';sayR('عم يقرا التاريخ والساعة من الوصل…');
+ let w=null,txt='';const f=vRaw,made=await madeAt(f).catch(()=>null);try{txt=await Sync.receipt.read('image/jpeg',data);w=whenPaid(txt)}catch(e){console.warn(e)}
+ let src='';if(w&&!w.time){if(made?.date===w.date){w={...w,time:made.time};src='made'}}
+ if(!w&&made){w=made;src='all'}
+ if(vData!==data||!$('dlgV').open||$('vGo').hidden)return;if(vWhen==='hand')return $('vRead').hidden=true;
+ if(!w)return sayR('ما قدرت اقرا التاريخ من الوصل. تأكد منه هون قبل ما تحفظ.',1);
+ vWhen='read';$('vD').value=w.date;$('vT').value=w.time||'';src==='all'?sayR('ما قدرت اقرا التاريخ من الوصل، فحطيت وقت إنشاء الصورة. تأكد منه.',1):src?sayR('✓ التاريخ من الوصل، والساعة من وقت إنشاء الصورة'):w.time?sayR('✓ التاريخ والساعة من الوصل'):sayR('التاريخ من الوصل، بس الساعة ما طلعت. فيك تكتبها.',1)}
+$('vD').oninput=$('vT').oninput=()=>{vWhen='hand'};
 $('vPick').onclick=()=>$('vFile').click();$('vFile').onchange=()=>vTake($('vFile').files[0]);$('vFor').onchange=vSum;
 document.addEventListener('paste',e=>{if(!$('dlgV').open)return;const f=[...e.clipboardData?.files||[]].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();vTake(f)}});
 $('vDown').onclick=async()=>{const b=Uint8Array.from(atob(vData),c=>c.charCodeAt(0));try{await(await claude.use('downloads')).save({filename:`وصل ${edName(vFor.editorId)} ${(fmt(vFor.paidDate||vFor.event)||'').replaceAll('/','-')}.jpg`,data:new Blob([b],{type:'image/jpeg'})})}catch{}};
 $('vOff').onclick=()=>{const old=prs.filter(x=>x.receipt===vFor.receipt);$('dlgV').close();if(!ready())return;put(old.map(x=>({...x,receipt:''})));toast('انشال الوصل',()=>put(old))};
+const vAt=()=>{const d=$('vD').value,t=$('vT').value;return d?{paidDate:d,paidAt:t?+new Date(d+'T'+t):null}:{}};
 const vDone=x=>x.paid?x:{...x,paid:true,paidDate:stamp(x),paidAt:stamp(x)?Date.now():null,...(!simple()&&!x.delivered?{delivered:true,deliveredDate:stamp(x)}:{})};
 $('vNo').onclick=()=>{const old=vPicked(),w=edName(vFor.editorId);$('dlgV').close();if(!old.length||!ready())return;put(old.map(vDone));toast(w+': '+M.lab.paid,()=>put(old))};
 $('formV').onsubmit=async e=>{e.preventDefault();const a=vPicked();if(!a.length||!ready())return;if(!vData)return $('vFile').click();const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),pay=$('vPaid').checked,go=$('vGo'),m=mode,p0=vFor;
+ if($('vD').value>today())return vSay('تاريخ الدفع بعده ما إجا. صحّحه.');if($('vRead').textContent.startsWith('عم يقرا')&&!$('vRead').hidden&&vWhen==='now')return vSay('لحظة، لسا عم يقرا التاريخ من الوصل.');
  go.disabled=true;go.textContent='عم يحفظ…';vSay();
  try{await Sync.receipt.put(id,vData);if(mode!==m)throw Error('mode');const ids=new Set(a.map(p=>p.id)),was=p0.receipt,old=prs.filter(x=>ids.has(x.id)||was&&x.receipt===was);
-  put(old.map(x=>{if(!ids.has(x.id))return{...x,receipt:''};const n={...x,receipt:id};return pay?vDone(n):n}));
-  if(vRaw){const ext={'image/png':'png','image/webp':'webp','image/heic':'heic','image/heif':'heif'}[vRaw.type]||'jpg',who=edName(p0.editorId),name=[who,fmt(today()).replaceAll('/','-'),tot(a).join(' + '),a.map(p=>p.client).join('، ')].filter(Boolean).join(' - ').slice(0,150)+'.'+ext;Sync.receipt.original(id,vRaw,{pid:p0.editorId,person:who,name}).catch(console.warn)}
+  put(old.map(x=>{if(!ids.has(x.id))return{...x,receipt:''};const n={...x,receipt:id,...(x.paid||pay?vAt():{})};return pay&&!x.paid?{...vDone(x),...n,paid:true}:n}));
+  if(vRaw){const ext={'image/png':'png','image/webp':'webp','image/heic':'heic','image/heif':'heif'}[vRaw.type]||'jpg',who=edName(p0.editorId),name=[who,fmt($('vD').value||today()).replaceAll('/','-'),tot(a).join(' + '),a.map(p=>p.client).join('، ')].filter(Boolean).join(' - ').slice(0,150)+'.'+ext;Sync.receipt.original(id,vRaw,{pid:p0.editorId,person:who,name}).catch(console.warn)}
   $('dlgV').close();toast('انحفظ الوصل: '+edName(p0.editorId),()=>put(old))}
  catch{vSay(navigator.onLine?'ما انحفظ الوصل. جرّب مرة تانية.':'الوصل بده إنترنت لينحفظ. جرّب لما يرجع النت.')}
  finally{go.textContent='احفظ الوصل';go.disabled=false}};
