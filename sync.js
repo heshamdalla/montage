@@ -42,12 +42,17 @@ const Sync=(()=>{
    }catch(e){console.warn(e);set(navigator.onLine?'error':'offline')}finally{clearTimeout(t)}
   }
  }
+ /* صور الوصولات: بتنبعت وبتنجاب لحالها، ونسخة منها بتضل على الجهاز */
+ const ask=async q=>{const p=get('pair');if(!p)throw Error('unpaired');if(!navigator.onLine)throw Error('offline');const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),60000);try{const r=await fetch(p.url,{method:'POST',body:JSON.stringify({key:p.key,receipt:q}),signal:ctl.signal,credentials:'omit',redirect:'follow'}),d=await r.json();if(d.error||!(d.ok||d.image))throw Error(d.error||'server');return d}finally{clearTimeout(t)}};
+ const RC='receipts',at=id=>new URL('receipt/'+id,location.href).href,keepR=async(id,b)=>{try{await(await caches.open(RC)).put(at(id),new Response(b))}catch{}};
+ const receipt={put:async(id,b64)=>{const parts=b64.match(/.{1,45000}/g);await ask({id,parts});await keepR(id,b64)},
+  get:async id=>{let r;try{r=await(await(await caches.open(RC)).match(at(id)))?.text()}catch{}if(r)return r;r=(await ask({id})).image;await keepR(id,r);return r}};
  const pair=t=>{const m=String(t).match(PAIR);if(!m)return false;put('pair',{url:decodeURIComponent(m[1]),key:m[2]});sync();return true};
  addEventListener('online',sync);addEventListener('offline',()=>set('offline'));
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
  addEventListener('storage',e=>{if(e.key===K+'data')emit()});
  setInterval(()=>{if(!document.hidden)sync()},60000);
- return{title:f=>{onTitle=f;f(get('title',''))},db,sync,pair,paired:()=>!!get('pair'),watch:f=>{onState=f;f(state,pending())}};
+ return{receipt,title:f=>{onTitle=f;f(get('title',''))},db,sync,pair,paired:()=>!!get('pair'),watch:f=>{onState=f;f(state,pending())}};
 })();
 if(location.hash.includes('pair=')){const ok=Sync.pair(location.hash);history.replaceState(null,'',location.pathname);if(!ok)console.warn('bad pair link')}
 navigator.storage?.persist?.().catch(()=>{});
