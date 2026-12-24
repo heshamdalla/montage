@@ -569,11 +569,13 @@ addEventListener('input',e=>{if(boxed(e.target))typed=true},true);addEventListen
 addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||e.code!=='KeyZ'&&e.key?.toLowerCase()!=='z')return;if(document.querySelector('dialog[open]')||boxed(e.target)&&typed)return;e.preventDefault();rewind(!e.shiftKey)});
 /* مواعيد المصور الجاية من أوردراتي ومن صفحة التصوير، نص للواتساب بلا أسعار. التاريخ بشرطة مايلة لأن الشرطة العادية بتنقلب بالواتساب */
 let dRows=[];
+/* اسم صاحب الحسابات بيجي من عنوان الشيت، مو مكتوب هون */
+const host=()=>/^حسابات\s+([^|]+)/.exec(document.title)?.[1].trim().replace(/^المونتاج$/,'')||'';
 function due2(id){const n=today(),all=[...(mode==='mine'?prs:store.mine.prs).filter(p=>(p.editorId===id||p.editor2===id)&&p.level!=='ملغي'&&p.event>=n),...(mode==='shoot'?prs:store.shoot.prs).filter(p=>p.editorId===id&&!/^m2?-/.test(p.id)&&!p.paid&&p.event>=n)];
  return all.sort((a,b)=>(a.event+(a.time||'99')).localeCompare(b.event+(b.time||'99')))}
 const day=d=>new Date(d+'T00:00').toLocaleDateString('ar-u-nu-latn',{weekday:'long'}),hour=t=>new Date('2026-01-01T'+t).toLocaleTimeString('ar-u-nu-latn',{hour:'numeric',minute:'2-digit'});
 function dDraw(){const a=dRows.filter((p,i)=>$('dList').querySelector(`[data-i="${i}"]`).checked),c=$('dCli').checked;
- $('dText').value=a.length?['مرحبا '+edName(sel).split(' ')[0]+'، '+(a.length>1?'هي مواعيد التصوير الجاية:':'هاد موعد التصوير الجاي:'),...a.map(p=>['*'+day(p.event)+' '+fmt(p.event)+'*',p.time&&'الساعة: '+hour(p.time),'المكان: '+(p.venue||'لسا ما تحدد'),c&&p.client&&'العميل: '+p.client].filter(Boolean).join('\n'))].join('\n\n'):'';
+ $('dText').value=a.length?['*مواعيد التصوير'+(host()?' مع '+host():'')+'*',...a.map(p=>['*'+day(p.event)+' '+fmt(p.event)+'*',p.time&&'الساعة: '+hour(p.time),'المكان: '+(p.venue||'لسا ما تحدد'),c&&p.client&&'العميل: '+p.client].filter(Boolean).join('\n'))].join('\n\n'):'';
  $('dGo').disabled=$('dShare').disabled=!a.length;$('dGo').textContent='انسخ';$('dMsg').hidden=true}
 $('dates').onclick=()=>{if(!ready()||sel==='all')return;dRows=due2(sel);if(!dRows.length)return toast('ما في مواعيد جاية لـ '+edName(sel)+'.');
  $('dWho').textContent=edName(sel);$('dCli').checked=mem('dCli')==='1';$('dList').innerHTML=dRows.map((p,i)=>`<label class="dck"><input type="checkbox" data-i="${i}" checked><bdi>${esc([day(p.event)+' '+fmt(p.event),p.venue||p.client].filter(Boolean).join('، '))}</bdi></label>`).join('');
@@ -877,7 +879,7 @@ $('formL').onsubmit=e=>{e.preventDefault();if(Sync.pair($('lUrl').value)){$('lUr
 let prompt0;addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt0=e;$('install').hidden=false});
 $('install').onclick=()=>{prompt0?.prompt();$('install').hidden=true};
 /* النافذة المفتوحة على نسخة قديمة بتجدّد حالها لما تكون فاضي */
-const APP='montage-40',stale=async()=>{try{const k=(await caches.keys()).filter(x=>/^montage-\d+$/.test(x)).map(x=>+x.slice(8));return k.length>0&&Math.max(...k)>+APP.slice(8)&&!!(await(await caches.open('montage-'+Math.max(...k))).match('index.html'))&&navigator.serviceWorker?.controller?.state==='activated'}catch{return false}};
+const APP='montage-41',stale=async()=>{try{const k=(await caches.keys()).filter(x=>/^montage-\d+$/.test(x)).map(x=>+x.slice(8));return k.length>0&&Math.max(...k)>+APP.slice(8)&&!!(await(await caches.open('montage-'+Math.max(...k))).match('index.html'))&&navigator.serviceWorker?.controller?.state==='activated'}catch{return false}};
 const renew=async()=>{if(!document.querySelector('dialog[open],.item textarea')&&!$('qText').value&&await stale())location.reload()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renew()});addEventListener('focus',renew);setInterval(renew,60000);
 $('fresh').onclick=async()=>{const b=$('fresh');if(!navigator.onLine)return toast('ما في إنترنت. تغييراتك محفوظة على الجهاز.');
